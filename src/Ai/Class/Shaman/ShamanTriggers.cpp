@@ -471,3 +471,22 @@ bool SetTotemTrigger::IsActive()
 
    return false;
 }
+
+// XorWoW: altbots (player-owned bots) never use Bloodlust/Heroism on their own; the
+// player orders it with a command ("cast bloodlust" / "cast heroism"), which goes
+// through the custom cast action and does not need these triggers.
+bool HeroismTrigger::IsActive()
+{
+    if (!sRandomPlayerbotMgr.IsRandomBot(bot))
+        return false;
+
+    return BoostTrigger::IsActive();
+}
+
+bool BloodlustTrigger::IsActive()
+{
+    if (!sRandomPlayerbotMgr.IsRandomBot(bot))
+        return false;
+
+    return BoostTrigger::IsActive();
+}
