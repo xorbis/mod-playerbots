@@ -491,6 +491,10 @@ bool EndMasterFishingAction::Execute(Event /*event*/)
 
 bool EndMasterFishingAction::isUseful()
 {
+    // XorWoW: drop fishing mode as soon as the bot can no longer fish (e.g. its group became a raid).
+    if (!AI_VALUE(bool, "can fish"))
+        return true;
+
     FishingSpotValue* fishingSpotValueObject = (FishingSpotValue*)context->GetValue<WorldPosition>("fishing spot");
     WorldPosition pos = fishingSpotValueObject->Get();
     if (pos.IsValid() && !fishingSpotValueObject->IsStale(FISHING_LOCATION_TIMEOUT) && pos == bot->GetPosition())

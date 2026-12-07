@@ -6,6 +6,7 @@
 
 #include "FishValues.h"
 #include "FishingAction.h"
+#include "Group.h"
 #include "Map.h"
 #include "PlayerbotAI.h"
 #include "RandomPlayerbotMgr.h"
@@ -22,6 +23,13 @@ bool CanFishValue::Calculate()
         return false;
 
     if (bot->IsInCombat())
+        return false;
+
+    // XorWoW: no fishing in a raid group or inside a raid instance.
+    if (Group* group = bot->GetGroup(); group && group->isRaidGroup())
+        return false;
+
+    if (bot->GetMap() && bot->GetMap()->IsRaid())
         return false;
 
     return true;
