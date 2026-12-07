@@ -137,7 +137,10 @@ public:
 
         Player* inviter = ObjectAccessor::FindPlayer(grp->GetLeaderGUID());
         if (!inviter)
+        {
+            bot->UninviteFromGroup(); // XorWoW: decline rather than leave the invite pending
             return false;
+        }
 
         WorldPacket p;
         uint32 roles_mask = 0;

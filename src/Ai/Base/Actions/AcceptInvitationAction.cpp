@@ -27,7 +27,11 @@ bool AcceptInvitationAction::Execute(Event event)
 
     Player* inviter = ObjectAccessor::FindPlayer(grp->GetLeaderGUID());
     if (!inviter)
+    {
+        // XorWoW: no answer left the invite pending until logout ("already in a group" to every invite)
+        bot->UninviteFromGroup();
         return false;
+    }
 
     if (!botAI->GetSecurity()->CheckLevelFor(PLAYERBOT_SECURITY_INVITE, false, inviter))
     {
