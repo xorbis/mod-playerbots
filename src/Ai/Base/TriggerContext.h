@@ -10,6 +10,7 @@
 #include "CureTriggers.h"
 #include "FishingTriggers.h"
 #include "GenericTriggers.h"
+#include "RaidMarksStrategy.h"
 #include "GuildTriggers.h"
 #include "HealthTriggers.h"
 #include "LfgTriggers.h"
@@ -73,6 +74,10 @@ public:
         creators["loss of control"] = &TriggerContext::loss_of_control;
         creators["fear charm sleep"] = &TriggerContext::fear_charm_sleep;
         creators["party member mind controlled"] = &TriggerContext::party_member_mind_controlled;
+        creators["raid mark unmark"] = &TriggerContext::raid_mark_unmark;
+        creators["raid mark reach"] = &TriggerContext::raid_mark_reach;
+        creators["raid mark cast"] = &TriggerContext::raid_mark_cast;
+        creators["raid mark pet"] = &TriggerContext::raid_mark_pet;
         creators["fear sleep sap"] = &TriggerContext::fear_sleep_sap;
         creators["poison disease bleed"] = &TriggerContext::poison_disease_bleed;
         creators["movement impaired"] = &TriggerContext::movement_impaired;
@@ -398,6 +403,22 @@ private:
     static Trigger* party_member_mind_controlled(PlayerbotAI* botAI)
     {
         return new PartyMemberMindControlledTrigger(botAI);
+    }
+    static Trigger* raid_mark_unmark(PlayerbotAI* botAI)
+    {
+        return new RaidMarkJobTrigger(botAI, "raid mark unmark", RaidMarkJobType::Unmark);
+    }
+    static Trigger* raid_mark_reach(PlayerbotAI* botAI)
+    {
+        return new RaidMarkJobTrigger(botAI, "raid mark reach", RaidMarkJobType::Reach);
+    }
+    static Trigger* raid_mark_cast(PlayerbotAI* botAI)
+    {
+        return new RaidMarkJobTrigger(botAI, "raid mark cast", RaidMarkJobType::Cast);
+    }
+    static Trigger* raid_mark_pet(PlayerbotAI* botAI)
+    {
+        return new RaidMarkJobTrigger(botAI, "raid mark pet", RaidMarkJobType::PetCommand);
     }
     static Trigger* fear_sleep_sap(PlayerbotAI* botAI) { return new FearSleepSapTrigger(botAI); }
     static Trigger* poison_disease_bleed(PlayerbotAI* botAI) { return new PoisonDiseaseBleedTrigger(botAI); }

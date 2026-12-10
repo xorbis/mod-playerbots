@@ -83,7 +83,12 @@ float WaitForAttackMultiplier::GetValue(Action* action)
         actionName != "reach pull" &&
         actionName != "pull start" &&
         actionName != "pull action" &&
-        actionName != "pull end")
+        actionName != "pull end" &&
+        // XorWoW: crowd control on marked mobs goes in on the pull, before the damage dealers start
+        actionName != "raid mark unmark" &&
+        actionName != "raid mark reach" &&
+        actionName != "raid mark cast" &&
+        actionName != "raid mark pet")
     {
         return WaitForAttackStrategy::ShouldWait(botAI) ? 0.0f : 1.0f;
     }

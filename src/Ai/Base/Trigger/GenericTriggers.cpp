@@ -591,13 +591,10 @@ bool IsNotFacingTargetTrigger::IsActive()
 
 bool HasCcTargetTrigger::IsActive()
 {
-    Unit* rtiCcTarget = nullptr;
-    if (botAI->IsInNonRaidDungeon())
-    {
-        rtiCcTarget = AI_VALUE(Unit*, "rti cc target");
-        if (!rtiCcTarget)
-            return false;
-    }
+    // XorWoW: class crowd control only goes on the bot's "rti cc" icon, everywhere; marks drive crowd control
+    Unit* rtiCcTarget = AI_VALUE(Unit*, "rti cc target");
+    if (!rtiCcTarget)
+        return false;
 
     return IsCcTargetFree(AI_VALUE2(Unit*, "cc target", getName()), rtiCcTarget);
 }

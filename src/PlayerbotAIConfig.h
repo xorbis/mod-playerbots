@@ -132,6 +132,7 @@ public:
     bool tellWhenAvoidAoe;
     bool autoAvoidWater;
     bool autoCcMindControl;
+    bool raidMarks;
     std::set<uint32> disallowedGameObjects;
     std::set<uint32> attunementQuests;
     std::set<uint32> unobtainableItems;

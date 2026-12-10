@@ -43,6 +43,7 @@
 #include "QuestStrategies.h"
 #include "RTSCStrategy.h"
 #include "RacialsStrategy.h"
+#include "RaidMarksStrategy.h"
 #include "RangedCombatStrategy.h"
 #include "ReturnStrategy.h"
 #include "RpgStrategy.h"
@@ -126,6 +127,7 @@ public:
         creators["avoid aoe"] = &StrategyContext::avoid_aoe;
         creators["avoid water"] = &StrategyContext::avoid_water;
         creators["cc mind control"] = &StrategyContext::cc_mind_control;
+        creators["raid marks"] = &StrategyContext::raid_marks;
         creators["tank face"] = &StrategyContext::tank_face;
         creators["move random"] = &StrategyContext::move_random;
         creators["formation"] = &StrategyContext::combat_formation;
@@ -203,6 +205,7 @@ private:
     static Strategy* avoid_aoe(PlayerbotAI* botAI) { return new AvoidAoeStrategy(botAI); }
     static Strategy* avoid_water(PlayerbotAI* botAI) { return new AvoidWaterStrategy(botAI); }
     static Strategy* cc_mind_control(PlayerbotAI* botAI) { return new CcMindControlStrategy(botAI); }
+    static Strategy* raid_marks(PlayerbotAI* botAI) { return new RaidMarksStrategy(botAI); }
     static Strategy* tank_face(PlayerbotAI* botAI) { return new TankFaceStrategy(botAI); }
     static Strategy* move_random(PlayerbotAI* botAI) { return new MoveRandomStrategy(botAI); }
     static Strategy* combat_formation(PlayerbotAI* botAI) { return new CombatFormationStrategy(botAI); }

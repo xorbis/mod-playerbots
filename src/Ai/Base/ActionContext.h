@@ -46,6 +46,7 @@
 #include "NewRpgAction.h"
 #include "NewRpgOutdoorPvP.h"
 #include "NonCombatActions.h"
+#include "RaidMarksStrategy.h"
 #include "OutfitAction.h"
 #include "PetsAction.h"
 #include "PositionAction.h"
@@ -177,6 +178,10 @@ public:
         creators["berserking"] = &ActionContext::berserking;
         creators["every man for himself"] = &ActionContext::every_man_for_himself;
         creators["cc mind controlled member"] = &ActionContext::cc_mind_controlled_member;
+        creators["raid mark unmark"] = &ActionContext::raid_mark_unmark;
+        creators["raid mark reach"] = &ActionContext::raid_mark_reach;
+        creators["raid mark cast"] = &ActionContext::raid_mark_cast;
+        creators["raid mark pet"] = &ActionContext::raid_mark_pet;
         creators["will of the forsaken"] = &ActionContext::will_of_the_forsaken;
         creators["stoneform"] = &ActionContext::stoneform;
         creators["escape artist"] = &ActionContext::escape_artist;
@@ -385,6 +390,10 @@ private:
     static Action* berserking(PlayerbotAI* botAI) { return new CastBerserkingAction(botAI); }
     static Action* every_man_for_himself(PlayerbotAI* botAI) { return new CastEveryManForHimselfAction(botAI); }
     static Action* cc_mind_controlled_member(PlayerbotAI* botAI) { return new CastCcOnMindControlledAction(botAI); }
+    static Action* raid_mark_unmark(PlayerbotAI* botAI) { return new RaidMarkUnmarkAction(botAI); }
+    static Action* raid_mark_reach(PlayerbotAI* botAI) { return new RaidMarkReachAction(botAI); }
+    static Action* raid_mark_cast(PlayerbotAI* botAI) { return new RaidMarkCastAction(botAI); }
+    static Action* raid_mark_pet(PlayerbotAI* botAI) { return new RaidMarkPetAction(botAI); }
     static Action* will_of_the_forsaken(PlayerbotAI* botAI) { return new CastWillOfTheForsakenAction(botAI); }
     static Action* stoneform(PlayerbotAI* botAI) { return new CastStoneformAction(botAI); }
     static Action* escape_artist(PlayerbotAI* botAI) { return new CastEscapeArtistAction(botAI); }

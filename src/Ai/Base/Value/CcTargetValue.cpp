@@ -22,6 +22,10 @@ public:
 public:
     void CheckAttacker(Unit* creature, ThreatManager* /*threatMgr*/) override
     {
+        // XorWoW: the raid-icon CC mark (moon) wins outright; later attackers must not replace it.
+        if (rtiFound)
+            return;
+
         Player* bot = botAI->GetBot();
         if (!botAI->CanCastSpell(spell, creature))
             return;
@@ -29,6 +33,7 @@ public:
         if (*botAI->GetAiObjectContext()->GetValue<Unit*>("rti cc target") == creature)
         {
             result = creature;
+            rtiFound = true;
             return;
         }
 
@@ -87,6 +92,7 @@ public:
 private:
     std::string const spell;
     float maxDistance;
+    bool rtiFound = false;
 };
 
 Unit* CcTargetValue::Calculate()

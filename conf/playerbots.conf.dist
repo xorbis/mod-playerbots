@@ -516,6 +516,17 @@ AiPlayerbot.AutoAvoidWater = 1
 # Default: 1 (enabled)
 AiPlayerbot.AutoCcMindControl = 1
 
+# Give bots the "raid marks" strategy: raid target icons set by the group drive crowd control.
+# moon = mage Polymorph, diamond = rogue Sap from stealth before the pull (Vanish if the mob turns on the rogue),
+# triangle = shaman Hex, square = hunter Freezing Trap, star = priest Shackle Undead,
+# cross = warlock Fear / priest Psychic Scream or chain stuns (Hammer of Justice, Concussion Blow, Gouge, Bash,
+# Scatter Shot, Intimidation), circle = tanked by a hunter pet or a warlock voidwalker, skull = kill target.
+# Crowd control waits for the marked mob to be in combat, except the sap. DPS and tanks leave marked mobs alone
+# while an unmarked enemy remains. A mark on a mob immune to its crowd control is removed.
+# Toggle per bot with "co -raid marks" / "co +raid marks" (and "nc" for the sap).
+# Default: 1 (enabled)
+AiPlayerbot.RaidMarks = 1
+
 # Enable healer bot save mana strategy
 # Default: 1 (enabled)
 AiPlayerbot.AutoSaveMana = 1

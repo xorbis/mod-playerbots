@@ -57,6 +57,7 @@
 #include "MaintenanceValues.h"
 #include "ManaSaveLevelValue.h"
 #include "MindControlledMemberValue.h"
+#include "RaidMarksStrategy.h"
 #include "NearestAdsValue.h"
 #include "NearestCorpsesValue.h"
 #include "NearestFriendlyPlayersValue.h"
@@ -150,6 +151,7 @@ public:
         creators["cc target"] = &ValueContext::cc_target;
         creators["current cc target"] = &ValueContext::current_cc_target;
         creators["mind controlled member"] = &ValueContext::mind_controlled_member;
+        creators["raid mark job"] = &ValueContext::raid_mark_job;
         creators["pet target"] = &ValueContext::pet_target;
         creators["old target"] = &ValueContext::old_target;
         creators["grind target"] = &ValueContext::grind_target;
@@ -477,6 +479,7 @@ private:
     static UntypedValue* cc_target(PlayerbotAI* botAI) { return new CcTargetValue(botAI); }
     static UntypedValue* current_cc_target(PlayerbotAI* botAI) { return new CurrentCcTargetValue(botAI); }
     static UntypedValue* mind_controlled_member(PlayerbotAI* botAI) { return new MindControlledMemberValue(botAI); }
+    static UntypedValue* raid_mark_job(PlayerbotAI* botAI) { return new RaidMarkJobValue(botAI); }
     static UntypedValue* pet_target(PlayerbotAI* botAI) { return new PetTargetValue(botAI); }
     static UntypedValue* grind_target(PlayerbotAI* botAI) { return new GrindTargetValue(botAI); }
     static UntypedValue* aggressive_target(PlayerbotAI* botAI) { return new AggressiveTargetValue(botAI); }

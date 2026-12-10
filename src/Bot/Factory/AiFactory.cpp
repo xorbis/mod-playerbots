@@ -296,6 +296,9 @@ void AiFactory::AddDefaultCombatStrategies(Player* player, PlayerbotAI* const fa
     if (sPlayerbotAIConfig.autoCcMindControl)
         engine->addStrategy("cc mind control", false);
 
+    if (sPlayerbotAIConfig.raidMarks)
+        engine->addStrategy("raid marks", false);
+
     engine->addStrategy("formation", false);
 
     switch (player->getClass())
@@ -598,6 +601,9 @@ void AiFactory::AddDefaultNonCombatStrategies(Player* player, PlayerbotAI* const
 
     if (sPlayerbotAIConfig.autoAvoidWater)
         nonCombatEngine->addStrategy("avoid water", false);
+
+    if (sPlayerbotAIConfig.raidMarks)
+        nonCombatEngine->addStrategy("raid marks", false);
 
     if ((sRandomPlayerbotMgr.IsRandomBot(player)) && !player->InBattleground())
     {

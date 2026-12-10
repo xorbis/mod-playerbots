@@ -17,12 +17,14 @@ bool RtiValue::Load(std::string const text)
     return true;
 }
 
-RtiCcValue::RtiCcValue(PlayerbotAI* botAI) : ManualSetValue<std::string>(botAI, "moon", "rti cc") {}
+// XorWoW: the "raid marks" strategy gives every icon its own crowd control, so the per-bot CC icon of the class
+// "cc" strategies is off unless set with "rti cc <icon>". "moon" was the old default, saved for every bot.
+RtiCcValue::RtiCcValue(PlayerbotAI* botAI) : ManualSetValue<std::string>(botAI, "none", "rti cc") {}
 
-std::string const RtiCcValue::Save() { return value; }
+std::string const RtiCcValue::Save() { return value == "none" ? "?" : value; }
 
 bool RtiCcValue::Load(std::string const text)
 {
-    value = text;
+    value = text == "moon" ? "none" : text;
     return true;
 }
