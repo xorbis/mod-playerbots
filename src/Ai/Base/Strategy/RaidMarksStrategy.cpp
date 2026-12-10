@@ -25,7 +25,6 @@ namespace
     constexpr uint32 SPELL_HAMMER_OF_JUSTICE_RANK_1 = 853;
     // Freezing Trap lays an object; the freeze itself comes from this spell
     constexpr uint32 SPELL_FREEZING_TRAP_EFFECT = 3355;
-    constexpr uint32 NPC_VOIDWALKER = 1860;
 
     constexpr float PSYCHIC_SCREAM_RADIUS = 8.0f;
     constexpr float PSYCHIC_SCREAM_SAFE_RADIUS = 10.0f;  // other crowd controlled marks this close would be broken
