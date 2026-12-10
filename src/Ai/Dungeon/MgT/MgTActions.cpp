@@ -38,9 +38,7 @@ bool MgTFocusAction::Execute(Event)
     if (!target)
         return false;
 
-    if (IsMechanicTrackerBot(bot, MagistersTerrace::MAP_MAGISTERS_TERRACE))
-        MarkTargetWithSkull(bot, target);
-
+    // XorWoW: bots never place the skull in Magisters' Terrace; the focus target is still attacked.
     if (AI_VALUE(Unit*, "current target") == target)
         return false;
 

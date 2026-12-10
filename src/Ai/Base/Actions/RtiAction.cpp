@@ -9,6 +9,11 @@
 #include "Playerbots.h"
 #include "RtiTargetValue.h"
 
+namespace
+{
+constexpr uint32 MAP_MAGISTERS_TERRACE = 585;
+}
+
 bool RtiAction::Execute(Event event)
 {
     std::string text = event.getParam();
@@ -62,6 +67,10 @@ bool MarkRtiAction::Execute(Event /*event*/)
         return false;
 
     if (bot->InBattleground())
+        return false;
+
+    // XorWoW: no raid target icons from bots in Magisters' Terrace.
+    if (bot->GetMapId() == MAP_MAGISTERS_TERRACE)
         return false;
 
     Unit* target = nullptr;
