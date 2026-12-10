@@ -9,11 +9,6 @@
 #include "Playerbots.h"
 #include "RtiTargetValue.h"
 
-namespace
-{
-constexpr uint32 MAP_MAGISTERS_TERRACE = 585;
-}
-
 bool RtiAction::Execute(Event event)
 {
     std::string text = event.getParam();
