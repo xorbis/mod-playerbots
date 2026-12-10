@@ -10,27 +10,38 @@
 #include "Playerbots.h"
 
 // Helper function for prefixes used by combat and non-combat strategy commands.
+// XorWoW: the change is recorded so an altbot keeps it through strategy resets (deaths, instances, group
+// changes, relogs); '!' drops what was recorded before it, then resets to the defaults plus what follows it.
 static void HandleStrategyCommon(PlayerbotAI* botAI, std::string const& text, BotState state)
 {
-    std::vector<std::string> splitted = split(text, ',');
-    for (std::vector<std::string>::iterator i = splitted.begin(); i != splitted.end(); i++)
+    botAI->RecordStrategyCommand(text, state);
+
+    bool changed = false;
+    bool reset = false;
+    for (std::string const& entry : split(text, ','))
     {
-        char const* name = i->c_str();
-        switch (name[0])
+        if (entry.empty())
+            continue;
+
+        switch (entry[0])
         {
             case '+':
             case '-':
             case '~':
-                PlayerbotRepository::instance().Save(botAI);
+                changed = true;
                 break;
             case '!':
-                botAI->SelectiveResetStrategies(state);
-                PlayerbotRepository::instance().Save(botAI);
-                break;
-            case '?':
+                reset = true;
                 break;
         }
     }
+
+    // the dead engine has no defaults to reset to
+    if (reset && state != BOT_STATE_DEAD)
+        botAI->SelectiveResetStrategies(state);
+
+    if (changed || reset)
+        PlayerbotRepository::instance().Save(botAI);
 }
 
 bool ChangeCombatStrategyAction::Execute(Event event)
@@ -69,5 +80,8 @@ bool ChangeDeadStrategyAction::Execute(Event event)
 {
     std::string const text = event.getParam();
     botAI->ChangeStrategy(text, BOT_STATE_DEAD);
+    if (event.GetSource() == "de")
+        HandleStrategyCommon(botAI, text, BOT_STATE_DEAD);
+
     return true;
 }

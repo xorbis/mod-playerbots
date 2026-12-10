@@ -53,8 +53,11 @@
 #include "Unit.h"
 #include "UpdateTime.h"
 #include "Vehicle.h"
+#include <algorithm>
 #include <cmath>
+#include <map>
 #include <mutex>
+#include <set>
 #include <sstream>
 #include <string>
 
@@ -1722,6 +1725,8 @@ void PlayerbotAI::SelectiveResetStrategies(BotState type)
     if (sPlayerbotAIConfig.applyInstanceStrategies)
         ApplyInstanceStrategies(bot->GetMapId());
 
+    ApplyStrategyCommands(type);
+
     e->Init();
 }
 
@@ -1734,9 +1739,9 @@ std::vector<std::string> PlayerbotAI::GetStrategies(BotState type)
     return e->GetStrategies();
 }
 
-void PlayerbotAI::ApplyInstanceStrategies(uint32 mapId, bool tellMaster)
+std::vector<std::string> const& PlayerbotAI::GetInstanceStrategyNames()
 {
-    static const std::vector<std::string> allInstanceStrategies =
+    static std::vector<std::string> const allInstanceStrategies =
     {
         "aq20", "aq40", "blacktemple", "bwl", "gruulslair", "hyjal", "icc", "karazhan", "magtheridon",
         "moltencore", "naxx", "onyxia", "rs", "ssc", "tbc-ac", "tbc-mech", "tbc-mgt", "tbc-ramp",
@@ -1746,7 +1751,12 @@ void PlayerbotAI::ApplyInstanceStrategies(uint32 mapId, bool tellMaster)
         "zulaman"
     };
 
-    for (std::string const& strat : allInstanceStrategies)
+    return allInstanceStrategies;
+}
+
+void PlayerbotAI::ApplyInstanceStrategies(uint32 mapId, bool tellMaster)
+{
+    for (std::string const& strat : GetInstanceStrategyNames())
     {
         engines[BOT_STATE_COMBAT]->removeStrategy(strat);
         engines[BOT_STATE_NON_COMBAT]->removeStrategy(strat);
@@ -2013,10 +2023,135 @@ void PlayerbotAI::ResetStrategies(bool /*load*/)
         ApplyInstanceStrategies(bot->GetMapId());
 
     for (uint8 i = 0; i < BOT_STATE_MAX; i++)
+    {
+        ApplyStrategyCommands(BotState(i));
         engines[i]->Init();
+    }
 
     // if (load)
     //     PlayerbotRepository::instance().Load(this);
+}
+
+// XorWoW: altbots only; random and addclass bots are shared between players and keep the defaults
+bool PlayerbotAI::KeepsStrategyCommands()
+{
+    return !sRandomPlayerbotMgr.IsRandomBot(bot) && !sRandomPlayerbotMgr.IsAddclassBot(bot);
+}
+
+// Movement orders, battleground/LFG/duel modes and per-instance strategies are set by the bot itself
+// and are not kept.
+bool PlayerbotAI::IsCommandKeptStrategy(std::string const& name)
+{
+    static std::set<std::string> const transient = {
+        "follow", "stay", "guard", "runaway", "return", "free", "bg", "battleground", "warsong", "alterac",
+        "arathi", "eye", "isle", "arena", "lfg", "duel", "start duel", "dead", "ready check"};
+
+    if (name.empty() || transient.count(name))
+        return false;
+
+    std::vector<std::string> const& instance = GetInstanceStrategyNames();
+    return std::find(instance.begin(), instance.end(), name) == instance.end();
+}
+
+void PlayerbotAI::RecordStrategyCommand(std::string const& names, BotState type)
+{
+    if (type >= BOT_STATE_MAX || !KeepsStrategyCommands())
+        return;
+
+    std::map<std::string, bool>& commands = strategyCommands[type];
+    for (std::string const& entry : split(names, ','))
+    {
+        if (entry.empty())
+            continue;
+
+        char const sign = entry[0];
+        if (sign == '!')
+        {
+            commands.clear();
+            continue;
+        }
+
+        if (sign != '+' && sign != '-' && sign != '~')
+            continue;
+
+        std::string const name = entry.substr(1);
+        if (!IsCommandKeptStrategy(name))
+            continue;
+
+        // ChangeStrategy already ran, so the engine holds the result of a toggle
+        bool const enabled = sign == '+' || (sign == '~' && HasStrategy(name, type));
+        if (enabled)
+            for (std::string const& sibling : aiObjectContext->GetSiblingStrategy(name))
+                commands.erase(sibling);
+
+        commands[name] = enabled;
+    }
+}
+
+// Turns an old full saved strategy list into commands: what it has over the defaults, what it lacks.
+void PlayerbotAI::RecordStrategyDiff(BotState type, std::vector<std::string> const& before)
+{
+    if (type >= BOT_STATE_MAX || !KeepsStrategyCommands())
+        return;
+
+    std::vector<std::string> const after = GetStrategies(type);
+    std::map<std::string, bool>& commands = strategyCommands[type];
+    commands.clear();
+
+    for (std::string const& name : after)
+        if (IsCommandKeptStrategy(name) && name != "healer dps" &&
+            std::find(before.begin(), before.end(), name) == before.end())
+            commands[name] = true;
+
+    for (std::string const& name : before)
+        if (IsCommandKeptStrategy(name) && name != "healer dps" &&
+            std::find(after.begin(), after.end(), name) == after.end())
+            commands[name] = false;
+}
+
+void PlayerbotAI::LoadStrategyCommands(BotState type, std::string const& names)
+{
+    if (type >= BOT_STATE_MAX)
+        return;
+
+    strategyCommands[type].clear();
+    if (!KeepsStrategyCommands())
+        return;
+
+    for (std::string const& entry : split(names, ','))
+        if (entry.size() > 1 && (entry[0] == '+' || entry[0] == '-') && IsCommandKeptStrategy(entry.substr(1)))
+            strategyCommands[type][entry.substr(1)] = entry[0] == '+';
+}
+
+void PlayerbotAI::ClearStrategyCommands()
+{
+    for (uint8 i = 0; i < BOT_STATE_MAX; i++)
+        strategyCommands[i].clear();
+}
+
+std::string PlayerbotAI::FormatStrategyCommands(BotState type) const
+{
+    if (type >= BOT_STATE_MAX)
+        return "";
+
+    std::string out;
+    for (auto const& [name, enabled] : strategyCommands[type])
+    {
+        if (!out.empty())
+            out += ",";
+
+        out += (enabled ? "+" : "-") + name;
+    }
+
+    return out;
+}
+
+void PlayerbotAI::ApplyStrategyCommands(BotState type)
+{
+    if (type >= BOT_STATE_MAX || !engines[type] || strategyCommands[type].empty())
+        return;
+
+    engines[type]->ChangeStrategy(FormatStrategyCommands(type));
 }
 
 bool PlayerbotAI::IsRanged(Player* player, bool bySpec)
@@ -6978,6 +7113,10 @@ void PlayerbotAI::AddTimedEvent(std::function<void()> callback, uint32 delayMs)
 void PlayerbotAI::EvaluateHealerDpsStrategy()
 {
     if (!IsHeal(bot, true))
+        return;
+
+    // XorWoW: the master turned healer dps on or off by command, that choice wins over the map rule
+    if (strategyCommands[BOT_STATE_COMBAT].count("healer dps"))
         return;
 
     if (sPlayerbotAIConfig.IsRestrictedHealerDPSMap(bot->GetMapId()))

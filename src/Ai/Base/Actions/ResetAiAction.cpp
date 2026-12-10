@@ -59,7 +59,16 @@ bool ResetAiAction::Execute(Event event)
                 botAI->SetMaster(newMaster);
         }
     }
+    // XorWoW: this also runs by itself on a leader change or a disbanded group (the event carries the packet);
+    // an altbot then keeps its strategy commands, only a "reset ai" command forgets them
+    if (!event.getPacket().empty() && botAI->KeepsStrategyCommands())
+    {
+        botAI->ResetStrategies(false);
+        return true;
+    }
+
     PlayerbotRepository::instance().Reset(botAI);
+    botAI->ClearStrategyCommands();
     botAI->ResetStrategies(false);
     botAI->TellMaster("AI was reset to defaults");
     return true;

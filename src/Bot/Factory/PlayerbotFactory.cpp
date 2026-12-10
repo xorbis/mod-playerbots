@@ -872,9 +872,19 @@ void PlayerbotFactory::Randomize(bool incremental)
     }
     if (botAI)
     {
-        PlayerbotRepository::instance().Reset(botAI);
-        // botAI->DoSpecificAction("auto talents");
-        botAI->ResetStrategies(false);  // fix wrong stored strategy
+        // XorWoW: an altbot keeps its strategy commands (they are spec-independent), the stored full lists
+        // are rewritten from the new defaults
+        if (botAI->KeepsStrategyCommands())
+        {
+            botAI->ResetStrategies(false);
+            PlayerbotRepository::instance().Save(botAI);
+        }
+        else
+        {
+            PlayerbotRepository::instance().Reset(botAI);
+            // botAI->DoSpecificAction("auto talents");
+            botAI->ResetStrategies(false);  // fix wrong stored strategy
+        }
     }
     if (pmo)
         pmo->finish();

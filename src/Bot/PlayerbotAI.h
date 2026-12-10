@@ -23,6 +23,7 @@
 #include "SpellAuras.h"
 #include "Util.h"
 #include "WorldPacket.h"
+#include <map>
 #include <stack>
 
 class AiObjectContext;
@@ -421,6 +422,17 @@ public:
     bool HasStrategy(std::string const name, BotState type);
     BotState GetState() { return currentState; };
     void ResetStrategies(bool load = false);
+    // XorWoW: strategy changes an altbot was given by command (co/nc/de), kept as +/- entries and re-applied
+    // after every strategy reset so they survive deaths, instances, group changes and relogs
+    bool KeepsStrategyCommands();
+    void RecordStrategyCommand(std::string const& names, BotState type);
+    void RecordStrategyDiff(BotState type, std::vector<std::string> const& before);
+    void LoadStrategyCommands(BotState type, std::string const& names);
+    void ClearStrategyCommands();
+    std::string FormatStrategyCommands(BotState type) const;
+    void ApplyStrategyCommands(BotState type);
+    static bool IsCommandKeptStrategy(std::string const& name);
+    static std::vector<std::string> const& GetInstanceStrategyNames();
     void ReInitCurrentEngine();
     void Reset(bool full = false);
     void LeaveOrDisbandGroup();
@@ -649,6 +661,7 @@ protected:
     AiObjectContext* aiObjectContext;
     Engine* currentEngine;
     Engine* engines[BOT_STATE_MAX];
+    std::map<std::string, bool> strategyCommands[BOT_STATE_MAX];  // XorWoW: name -> on/off, see KeepsStrategyCommands
     BotState currentState;
     uint32 masterInWaterTime = 0;  // getMSTime() the master was last seen in water, for "avoid water"
     ChatHelper chatHelper;
