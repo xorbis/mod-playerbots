@@ -597,4 +597,13 @@ void AddPlayerbotsScripts()
     AddSC_IcecrownBotScripts();
     AddSC_RubySanctumBotScripts();
     AddSC_randombot_level_mgr();
+
+    // XorWoW: the unit marks tell a bear from a cat by the bot's strategies (core Player.h)
+    Player::XorWoWBotTank = [](Player* player) -> int
+    {
+        PlayerbotAI* botAI = GET_PLAYERBOT_AI(player);
+        if (!botAI)
+            return -1;
+        return botAI->ContainsStrategy(STRATEGY_TYPE_TANK) ? 1 : 0;
+    };
 }
