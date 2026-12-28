@@ -469,7 +469,8 @@ float IllidanStormrageControlTankActionsMultiplier::GetValue(Action* action)
     if (GetIllidanPhase(illidan) != 2)
         return 1.0f;
 
-    if (botAI->IsMainTank(bot))
+    const bool holdsFlame = GetFlameTankRole(bot) != FlameTankRole::None;
+    if (!holdsFlame && botAI->IsMainTank(bot))
     {
         if (dynamic_cast<MovementAction*>(action) &&
             !dynamic_cast<IllidanStormragePositionAboveGrateAction*>(action))
@@ -483,8 +484,7 @@ float IllidanStormrageControlTankActionsMultiplier::GetValue(Action* action)
             return 0.0f;
         }
     }
-    else if (botAI->IsAssistTankOfIndex(bot, 0, false) ||
-             botAI->IsAssistTankOfIndex(bot, 1, false))
+    else if (holdsFlame)
     {
         if (dynamic_cast<MovementAction*>(action) &&
             !dynamic_cast<IllidanStormrageAssistTanksHandleFlamesOfAzzinothAction*>(action))
@@ -651,8 +651,7 @@ float IllidanStormrageWaitForDpsMultiplier::GetValue(Action* action)
     }
 
     if (AI_VALUE2(Unit*, "find target", "flame of azzinoth") &&
-        !botAI->IsAssistTankOfIndex(bot, 0, true) &&
-        !botAI->IsAssistTankOfIndex(bot, 1, true))
+        GetFlameTankRole(bot) == FlameTankRole::None)
     {
         constexpr uint8 flamePhaseDpsWaitSeconds = 6;
         auto it = illidanFlameDpsWaitTimer.find(instanceId);

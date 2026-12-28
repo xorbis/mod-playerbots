@@ -12,6 +12,7 @@
 #include <vector>
 
 using namespace BlackTempleHelpers;
+using namespace BlackTempleFlamePlanner;
 using namespace EncounterHelpers;
 
 // General
@@ -37,7 +38,7 @@ bool BlackTempleEraseTimersAndTrackersAction::Execute(Event /*event*/)
                 erased = true;
             if (illidanShadowTrapDestination.erase(guid) > 0)
                 erased = true;
-            if (flameTankWaypointIndex.erase(guid) > 0)
+            if (flameTankLeadPoint.erase(guid) > 0)
                 erased = true;
             if (westFlameGuid.erase(instanceId) > 0)
                 erased = true;
@@ -1800,8 +1801,20 @@ bool IllidanStormrageMisdirectToTankAction::TryMisdirectToFlameTanks(Group* grou
     if (!eastFlame || !westFlame || eastFlame == westFlame)
         return false;
 
-    Player* firstAssistTank = GetGroupAssistTank(bot, 0);
-    Player* secondAssistTank = GetGroupAssistTank(bot, 1);
+    Player* firstAssistTank = nullptr;
+    Player* secondAssistTank = nullptr;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member)
+            continue;
+
+        const FlameTankRole role = GetFlameTankRole(member);
+        if (role == FlameTankRole::West)
+            firstAssistTank = member;
+        else if (role == FlameTankRole::East)
+            secondAssistTank = member;
+    }
     if (!firstAssistTank || !secondAssistTank)
         return false;
 
@@ -1900,23 +1913,31 @@ bool IllidanStormrageMainTankRepositionBossAction::Execute(Event /*event*/)
     }
 
     auto const& flameCrashes = GetAllFlameCrashes(bot);
-    if (flameCrashes.empty())
+    std::vector<Point> const firePoints = GetFlameCrashPoints(bot);
+    if (firePoints.empty())
+        return false;
+
+    // XorWoW: the crash lands on the tank, and a tank that only backs out of it pulls Illidan (and the melee
+    // around him) into it, so the fire has to be clear of the place where Illidan ends up as well
+    const Point tank = { bot->GetPositionX(), bot->GetPositionY() };
+    const Point boss = { illidan->GetPositionX(), illidan->GetPositionY() };
+    if (!IsBurning(tank, firePoints, {}, CRASH_CLEARANCE) &&
+        (illidan->isMoving() || !IsBurning(boss, firePoints, {}, CRASH_BOSS_CLEARANCE - 2.0f)))
+    {
+        return false;
+    }
+
+    Point spot;
+    if (FindBossTankSpot(tank, boss, firePoints, spot))
+    {
+        return MoveTo(BLACK_TEMPLE_MAP_ID, spot.x, spot.y, bot->GetPositionZ(), false, false, false, false,
+                      MovementPriority::MOVEMENT_FORCED, true, true);
+    }
+
+    if (flameCrashes.empty() || !IsBurning(tank, firePoints, {}, CRASH_CLEARANCE))
         return false;
 
     constexpr float hazardRadius = 12.0f;
-    bool inDanger = false;
-    for (Unit* flameCrash : flameCrashes)
-    {
-        if (bot->GetDistance2d(flameCrash) < hazardRadius)
-        {
-            inDanger = true;
-            break;
-        }
-    }
-
-    if (!inDanger)
-        return false;
-
     constexpr float maxRadius = 30.0f;
     Position safestPos = FindSafestNearbyPosition(flameCrashes, maxRadius, hazardRadius);
 
@@ -2100,9 +2121,10 @@ bool IllidanStormrageIsolateBotWithParasiteAction::Execute(Event /*event*/)
         const float angle = illidan->GetOrientation() + M_PI;
         constexpr float distBehindIllidan = 35.0f;
 
-        const float targetX = illidan->GetPositionX() + std::cos(angle) * distBehindIllidan;
-        const float targetY = illidan->GetPositionY() + std::sin(angle) * distBehindIllidan;
-        const Position target(targetX, targetY, bot->GetPositionZ());
+        const Point clear = FindClearPoint({ illidan->GetPositionX() + std::cos(angle) * distBehindIllidan,
+                                             illidan->GetPositionY() + std::sin(angle) * distBehindIllidan },
+                                           GetFlameCrashPoints(bot), {}, CRASH_CLEARANCE);
+        const Position target(clear.x, clear.y, bot->GetPositionZ());
 
         if (HasParasiticShadowfiend(bot))
             return InfectedBotMoveFromGroup(illidan, target);
@@ -2159,255 +2181,106 @@ bool IllidanStormrageSetEarthbindTotemAction::Execute(Event /*event*/)
 bool IllidanStormrageAssistTanksHandleFlamesOfAzzinothAction::Execute(Event /*event*/)
 {
     auto [eastFlame, westFlame] = GetFlamesOfAzzinoth(bot);
-    // The second assist tank's flame is killed first; this is so that if the tank
-    // for the second flame dies after the first flame is down, the dead flame's
-    // tank will become the first assist tank and take over the remaining flame
-    if (botAI->IsAssistTankOfIndex(bot, 1, true))
+    // The east flame is killed first; this is so that if its tank dies after it is down,
+    // or the west tank dies, the remaining tank takes over the remaining flame
+    const bool east = GetFlameTankRole(bot) == FlameTankRole::East;
+    Unit* flame = east ? eastFlame : westFlame;
+
+    std::vector<Point> const fires = GetFlamePhaseFirePoints(bot);
+    const Beam beam = GetEyeBlastBeam(bot);
+    const Point tank = { bot->GetPositionX(), bot->GetPositionY() };
+
+    if (!flame)
     {
-        if (eastFlame && westFlame)
-        {
-            if (AI_VALUE(Unit*, "current target") != eastFlame)
-                return Attack(eastFlame);
+        flameTankLeadPoint.erase(bot->GetGUID());
 
-            if (eastFlame->GetVictim() != bot)
-            {
-                if (!bot->IsWithinMeleeRange(eastFlame))
-                {
-                    return MoveTo(BLACK_TEMPLE_MAP_ID, eastFlame->GetPositionX(),
-                                  eastFlame->GetPositionY(), eastFlame->GetPositionZ(),
-                                  false, false, false, false,
-                                  MovementPriority::MOVEMENT_COMBAT, true, false);
-                }
-                return false;
-            }
-        }
-        else if (!eastFlame && !westFlame)
-        {
-            // (1) Before flames spawn, go to the waiting position
-            // (2) If both flames are dead and the waiting position is too close to hazards,
-            //     move to a grate position
-            std::list<Creature*> demonFires;
-            constexpr float searchRadius = 40.0f;
-            bot->GetCreatureListWithEntryInGrid(
-                demonFires, static_cast<uint32>(BlackTempleNpcs::NPC_DEMON_FIRE), searchRadius);
+        // (1) Before the flames spawn, wait where they will be tanked
+        // (2) With its flame dead, the tank joins the raid on the grates
+        const bool waiting = !eastFlame && !westFlame && fires.empty() && !beam.active;
+        Position const& pos = waiting ?
+            (east ? ILLIDAN_E_GLAIVE_WAITING_POSITION : ILLIDAN_W_GLAIVE_WAITING_POSITION) :
+            (east ? ILLIDAN_E_GRATE_POSITION : ILLIDAN_W_GRATE_POSITION);
 
-            Position const& pos = demonFires.empty() ?
-                ILLIDAN_E_GLAIVE_WAITING_POSITION : ILLIDAN_E_GRATE_POSITION;
-
-            if (bot->GetExactDist2d(pos.GetPositionX(), pos.GetPositionY()) > 0.5f)
-            {
-                return MoveTo(BLACK_TEMPLE_MAP_ID, pos.GetPositionX(), pos.GetPositionY(),
-                              pos.GetPositionZ(), false, false, false, false,
-                              MovementPriority::MOVEMENT_COMBAT, true, false);
-            }
-        }
-        // After the first flame dies, its tank waits with other bots
-        else if (!eastFlame && westFlame)
-        {
-            Position const& pos = ILLIDAN_E_GRATE_POSITION;
-            if (bot->GetExactDist2d(pos.GetPositionX(), pos.GetPositionY()) > 0.5f)
-            {
-                return MoveTo(BLACK_TEMPLE_MAP_ID, pos.GetPositionX(), pos.GetPositionY(),
-                              pos.GetPositionZ(), false, false, false, false,
-                              MovementPriority::MOVEMENT_COMBAT, true, false);
-            }
-        }
-    }
-    else if (botAI->IsAssistTankOfIndex(bot, 0, true))
-    {
-        if (westFlame)
-        {
-            if (AI_VALUE(Unit*, "current target") != westFlame)
-                return Attack(westFlame);
-
-            if (westFlame->GetVictim() != bot)
-            {
-                if (!bot->IsWithinMeleeRange(westFlame))
-                {
-                    return MoveTo(BLACK_TEMPLE_MAP_ID, westFlame->GetPositionX(),
-                                  westFlame->GetPositionY(), westFlame->GetPositionZ(),
-                                  false, false, false, false,
-                                  MovementPriority::MOVEMENT_COMBAT, true, false);
-                }
-                return false;
-            }
-        }
-        else
-        {
-            // (1) Before flames spawn, go to the waiting position
-            // (2) If both flames are dead and the waiting position is too close to hazards,
-            //     move to a grate position
-            std::list<Creature*> demonFires;
-            constexpr float searchRadius = 40.0f;
-            bot->GetCreatureListWithEntryInGrid(
-                demonFires, static_cast<uint32>(BlackTempleNpcs::NPC_DEMON_FIRE), searchRadius);
-
-            Position const& pos = demonFires.empty() ?
-                ILLIDAN_W_GLAIVE_WAITING_POSITION : ILLIDAN_W_GRATE_POSITION;
-
-            if (bot->GetExactDist2d(pos.GetPositionX(), pos.GetPositionY()) > 0.5f)
-            {
-                return MoveTo(BLACK_TEMPLE_MAP_ID, pos.GetPositionX(), pos.GetPositionY(),
-                              pos.GetPositionZ(), false, false, false, false,
-                              MovementPriority::MOVEMENT_COMBAT, true, false);
-            }
-        }
+        return StepTo(FindClearPoint({ pos.GetPositionX(), pos.GetPositionY() }, fires, beam));
     }
 
-    Unit* illidan = AI_VALUE2(Unit*, "find target", "illidan stormrage");
-    if (!illidan)
-        return false;
+    if (AI_VALUE(Unit*, "current target") != flame)
+        return Attack(flame);
 
-    EyeBlastDangerArea dangerArea = GetEyeBlastDangerArea(bot);
+    const Point flamePoint = { flame->GetPositionX(), flame->GetPositionY() };
 
-    // Only consider the eye blast if its trigger NPC is within 30 yards of the tank
-    constexpr float eyeBlastTriggerRadius = 30.0f;
-    if (dangerArea.width > 0.0f &&
-        bot->GetExactDist2d(dangerArea.start) <= eyeBlastTriggerRadius)
+    if (flame->GetVictim() != bot)
     {
-        return RepositionToAvoidEyeBlast(illidan, dangerArea);
-    }
-    else
-    {
-        return RepositionToAvoidBlaze(eastFlame, westFlame);
+        flameTankLeadPoint.erase(bot->GetGUID());
+
+        if (!bot->IsWithinMeleeRange(flame))
+            return StepTo(flamePoint);
+
+        return IsBurning(tank, fires, beam) && StepTo(FindClearPoint(tank, fires, beam));
     }
 
-    return false;
+    return HoldFlameFacingNorth(flame, east, fires, beam);
 }
 
-bool IllidanStormrageAssistTanksHandleFlamesOfAzzinothAction::RepositionToAvoidEyeBlast(
-    Unit*, EyeBlastDangerArea const& dangerArea)
+// Both flames are faced north, so their Flame Blasts run along the raid and never through it. When the tank
+// has to leave a fire it leads the flame to a clear place first and then steps around to its north side.
+bool IllidanStormrageAssistTanksHandleFlamesOfAzzinothAction::HoldFlameFacingNorth(
+    Unit* flame, bool east, std::vector<Point> const& fires, Beam const& beam)
 {
-    if (!IsPositionInEyeBlastDangerArea(bot->GetPosition(), dangerArea))
-        return false;
+    const Point tank = { bot->GetPositionX(), bot->GetPositionY() };
+    const Point flamePoint = { flame->GetPositionX(), flame->GetPositionY() };
+    const bool settled = !flame->isMoving() && Distance(tank, flamePoint) < FLAME_MELEE_RANGE;
 
-    const float dx = dangerArea.end.GetPositionX() - dangerArea.start.GetPositionX();
-    const float dy = dangerArea.end.GetPositionY() - dangerArea.start.GetPositionY();
-    const float length = dangerArea.start.GetExactDist2d(dangerArea.end);
+    if (auto it = flameTankLeadPoint.find(bot->GetGUID()); it != flameTankLeadPoint.end())
+    {
+        if (!IsBurning(it->second, fires, beam))
+        {
+            if (Distance(tank, it->second) > 1.0f)
+                return StepTo(it->second);
 
-    const float px = bot->GetPositionX();
-    const float py = bot->GetPositionY();
-    const float sx = dangerArea.start.GetPositionX();
-    const float sy = dangerArea.start.GetPositionY();
+            // Wait for the flame to catch up
+            if (!settled)
+                return false;
+        }
 
-    const float projection = std::clamp(
-        ((px - sx) * dx + (py - sy) * dy) / (length * length), 0.0f, 1.0f);
-    const float closestX = sx + projection * dx;
-    const float closestY = sy + projection * dy;
+        flameTankLeadPoint.erase(it);
+    }
 
-    const float distToLine = bot->GetExactDist2d(closestX, closestY);
-    const float moveDist = (dangerArea.width - distToLine) + 0.5f;
-    if (moveDist <= 0.0f)
-        return false;
+    if (settled)
+    {
+        if (IsGoodTankSpot(tank, fires, beam, 0.0f) && FacesNorth(flamePoint, tank))
+            return false;
 
-    const float rawDirX = px - closestX;
-    const float rawDirY = py - closestY;
-    const float rawDirLength = std::sqrt(rawDirX * rawDirX + rawDirY * rawDirY);
-    const float dirX = rawDirLength == 0.0f ? -(dy / length) : rawDirX / rawDirLength;
-    const float dirY = rawDirLength == 0.0f ? dx / length : rawDirY / rawDirLength;
+        const Point north = StandNorthOf(flamePoint);
+        if (IsGoodTankSpot(north, fires, beam, 0.0f) &&
+            std::fabs(flamePoint.y - ROOM_CENTER.y) >= FLAME_SIDE_OFFSET - 1.0f)
+        {
+            return StepTo(north);
+        }
+    }
 
-    const float safeX = px + dirX * moveDist;
-    const float safeY = py + dirY * moveDist;
-    const float safeZ = bot->GetPositionZ();
-    const Position safePosition(safeX, safeY, safeZ);
+    Point lead;
+    if (FindLeadPoint(tank, flamePoint, east, fires, beam, lead))
+    {
+        flameTankLeadPoint[bot->GetGUID()] = lead;
+        return StepTo(lead);
+    }
 
-    constexpr float minGrateDistance = 10.0f;
-    const bool tooCloseToNorthGrate =
-        safePosition.GetExactDist2d(ILLIDAN_N_GRATE_POSITION) < minGrateDistance;
-    const bool tooCloseToEastGrate =
-        safePosition.GetExactDist2d(ILLIDAN_E_GRATE_POSITION) < minGrateDistance;
-    const bool tooCloseToWestGrate =
-        safePosition.GetExactDist2d(ILLIDAN_W_GRATE_POSITION) < minGrateDistance;
-
-    if (tooCloseToNorthGrate || tooCloseToEastGrate || tooCloseToWestGrate)
-        return false;
-
-    return MoveTo(BLACK_TEMPLE_MAP_ID, safeX, safeY, safeZ, false, false, false,
-                  false, MovementPriority::MOVEMENT_FORCED, true, false);
+    return IsBurning(tank, fires, beam) && StepTo(FindClearPoint(tank, fires, beam));
 }
 
-bool IllidanStormrageAssistTanksHandleFlamesOfAzzinothAction::RepositionToAvoidBlaze(
-    Unit* eastFlame, Unit* westFlame)
+// Short steps, so that a new fire on the way is noticed
+bool IllidanStormrageAssistTanksHandleFlamesOfAzzinothAction::StepTo(Point const& target)
 {
-    std::array<Position, 7> const* waypoints = nullptr;
-    constexpr size_t numWaypoints = 7;
-
-    if (botAI->IsAssistTankOfIndex(bot, 1, true))
-    {
-        if (!eastFlame || eastFlame->GetVictim() != bot ||
-            !bot->IsWithinMeleeRange(eastFlame))
-        {
-            return false;
-        }
-        waypoints = &E_GLAIVE_TANK_POSITIONS;
-    }
-    else if (botAI->IsAssistTankOfIndex(bot, 0, true))
-    {
-        if (!westFlame || westFlame->GetVictim() != bot ||
-            !bot->IsWithinMeleeRange(westFlame))
-        {
-            return false;
-        }
-        waypoints = &W_GLAIVE_TANK_POSITIONS;
-    }
-
-    if (!waypoints)
+    const Point from = { bot->GetPositionX(), bot->GetPositionY() };
+    const float distance = Distance(from, target);
+    if (distance < 0.5f)
         return false;
 
-    size_t& waypointIndex = flameTankWaypointIndex[bot->GetGUID()];
-    Position const& target = (*waypoints)[waypointIndex];
-
-    auto const& npcs =
-        botAI->GetAiObjectContext()->GetValue<GuidVector>("possible triggers")->Get();
-
-    bool blazeNearby = false;
-    for (auto const& guid : npcs)
-    {
-        Unit* unit = botAI->GetUnit(guid);
-        if (unit && unit->GetEntry() == static_cast<uint32>(BlackTempleNpcs::NPC_BLAZE) &&
-            bot->GetDistance2d(unit) <= 8.0f)
-        {
-            blazeNearby = true;
-            break;
-        }
-    }
-
-    float distToPosition =
-        bot->GetExactDist2d(target.GetPositionX(), target.GetPositionY());
-    if (blazeNearby && distToPosition <= 0.2f)
-    {
-        waypointIndex = (waypointIndex + 1) % numWaypoints;
-        Position const& newTarget = (*waypoints)[waypointIndex];
-        const float distToNewPosition =
-            bot->GetExactDist2d(newTarget.GetPositionX(), newTarget.GetPositionY());
-
-        if (distToNewPosition > 0.2f)
-        {
-            const float dX = newTarget.GetPositionX() - bot->GetPositionX();
-            const float dY = newTarget.GetPositionY() - bot->GetPositionY();
-            const float moveDist = std::min(5.0f, distToNewPosition);
-            const float moveX = bot->GetPositionX() + (dX / distToNewPosition) * moveDist;
-            const float moveY = bot->GetPositionY() + (dY / distToNewPosition) * moveDist;
-
-            return MoveTo(BLACK_TEMPLE_MAP_ID, moveX, moveY,
-                          bot->GetPositionZ(), false, false, false, false,
-                          MovementPriority::MOVEMENT_COMBAT, true, true);
-        }
-    }
-    else if (distToPosition > 0.2f)
-    {
-        const float dX = target.GetPositionX() - bot->GetPositionX();
-        const float dY = target.GetPositionY() - bot->GetPositionY();
-        const float moveDist = std::min(3.0f, distToPosition);
-        const float moveX = bot->GetPositionX() + (dX / distToPosition) * moveDist;
-        const float moveY = bot->GetPositionY() + (dY / distToPosition) * moveDist;
-
-        return MoveTo(BLACK_TEMPLE_MAP_ID, moveX, moveY,
-                      bot->GetPositionZ(), false, false, false, false,
-                      MovementPriority::MOVEMENT_COMBAT, true, true);
-    }
-
-    return false;
+    const float t = std::min(1.0f, 6.0f / distance);
+    return MoveTo(BLACK_TEMPLE_MAP_ID, from.x + (target.x - from.x) * t, from.y + (target.y - from.y) * t,
+                  bot->GetPositionZ(), false, false, false, false,
+                  MovementPriority::MOVEMENT_COMBAT, true, false);
 }
 
 // Pets grab aggro right away during Phase 2 and wipe the raid if not put on passive
@@ -2449,11 +2322,8 @@ bool IllidanStormragePositionAboveGrateAction::Execute(Event /*event*/)
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
-        if (member && !botAI->IsAssistTankOfIndex(member, 0, true) &&
-            !botAI->IsAssistTankOfIndex(member, 1, true))
-        {
+        if (member && GetFlameTankRole(member) == FlameTankRole::None)
             bots.push_back(member);
-        }
     }
 
     if (bots.empty())
@@ -2469,11 +2339,27 @@ bool IllidanStormragePositionAboveGrateAction::Execute(Event /*event*/)
     const size_t botIndex = std::distance(bots.begin(), it);
     const uint8 index = botIndex % gratePositions.size();
 
-    Position const& position = gratePositions[index];
-    if (bot->GetExactDist2d(position.GetPositionX(), position.GetPositionY()) > 0.2f)
+    // XorWoW: a grate can burn too (a flame that got loose, a tank that died): take the next one that does
+    // not, or the closest clear floor
+    std::vector<Point> const fires = GetFlamePhaseFirePoints(bot);
+    const Beam beam = GetEyeBlastBeam(bot);
+    Point target = { gratePositions[index].GetPositionX(), gratePositions[index].GetPositionY() };
+    for (size_t i = 0; i < gratePositions.size(); ++i)
     {
-        return MoveTo(BLACK_TEMPLE_MAP_ID, position.GetPositionX(), position.GetPositionY(),
-                      position.GetPositionZ(), false, false, false, false,
+        Position const& grate = gratePositions[(index + i) % gratePositions.size()];
+        const Point candidate = { grate.GetPositionX(), grate.GetPositionY() };
+        if (!IsBurning(candidate, fires, beam))
+        {
+            target = candidate;
+            break;
+        }
+    }
+    target = FindClearPoint(target, fires, beam);
+
+    if (bot->GetExactDist2d(target.x, target.y) > 0.2f)
+    {
+        return MoveTo(BLACK_TEMPLE_MAP_ID, target.x, target.y,
+                      gratePositions[index].GetPositionZ(), false, false, false, false,
                       MovementPriority::MOVEMENT_FORCED, true, false);
     }
 
@@ -2547,8 +2433,6 @@ bool IllidanStormrageDisperseRangedAction::Execute(Event /*event*/)
 bool IllidanStormrageDisperseRangedAction::FanOutBehindInHumanPhase(
     Unit* illidan, Group* group)
 {
-    auto const& flameCrashes = GetAllFlameCrashes(bot);
-
     std::vector<Player*> healers;
     std::vector<Player*> rangedDps;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
@@ -2578,22 +2462,16 @@ bool IllidanStormrageDisperseRangedAction::FanOutBehindInHumanPhase(
         (arcStart + arcSpan * static_cast<float>(botIndex) /
          static_cast<float>(count - 1));
 
-    const float targetX = illidan->GetPositionX() + radius * std::cos(angle);
-    const float targetY = illidan->GetPositionY() + radius * std::sin(angle);
-
-    constexpr float hazardRadius = 12.0f;
-    bool safe = true;
-    for (Unit* flameCrash : flameCrashes)
-    {
-        if (flameCrash->GetDistance2d(targetX, targetY) < hazardRadius)
-        {
-            safe = false;
-            break;
-        }
-    }
-
-    if (!safe)
+    // XorWoW: with the bot's place on fire, take the closest clear one instead of staying where it is
+    std::vector<Point> const fires = GetFlameCrashPoints(bot);
+    const Point target = FindClearPoint({ illidan->GetPositionX() + radius * std::cos(angle),
+                                          illidan->GetPositionY() + radius * std::sin(angle) },
+                                        fires, {}, CRASH_CLEARANCE);
+    if (IsBurning(target, fires, {}, CRASH_CLEARANCE))
         return false;
+
+    const float targetX = target.x;
+    const float targetY = target.y;
 
     if (bot->GetExactDist2d(targetX, targetY) > 1.0f)
     {
@@ -2998,16 +2876,18 @@ bool IllidanStormrageDestroyHazardsAction::Execute(Event /*event*/)
     if (!entries.empty())
         bot->GetCreatureListWithEntryInGrid(hazards, entries, searchRadius);
 
+    // XorWoW: all at once - one per action left the bots in the Eye Blast trail for seconds after the landing
+    bool killed = false;
     for (Creature* creature : hazards)
     {
         if (creature && creature->IsAlive())
         {
             creature->Kill(bot, creature);
-            return true;
+            killed = true;
         }
     }
 
-    return false;
+    return killed;
 }
 
 // Reduce Shadow Demon to 25% health and kill residual Shadowfiends in Phase 2

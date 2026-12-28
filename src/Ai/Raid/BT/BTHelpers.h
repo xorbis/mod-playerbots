@@ -7,6 +7,7 @@
 #ifndef PLAYERBOTS_BTHELPERS_H
 #define PLAYERBOTS_BTHELPERS_H
 
+#include "BTFlamePlanner.h"
 #include "Common.h"
 #include "ObjectGuid.h"
 #include "Position.h"
@@ -183,10 +184,8 @@ extern const Position ILLIDAN_E_GRATE_POSITION;
 extern const Position ILLIDAN_W_GRATE_POSITION;
 extern const std::array<Position, 3> GRATE_POSITIONS;
 extern const Position ILLIDAN_E_GLAIVE_WAITING_POSITION;
-extern const std::array<Position, 7> E_GLAIVE_TANK_POSITIONS;
 extern const Position ILLIDAN_W_GLAIVE_WAITING_POSITION;
-extern const std::array<Position, 7> W_GLAIVE_TANK_POSITIONS;
-extern std::unordered_map<ObjectGuid, size_t> flameTankWaypointIndex;
+extern std::unordered_map<ObjectGuid, BlackTempleFlamePlanner::Point> flameTankLeadPoint;
 extern std::unordered_map<ObjectGuid, ObjectGuid> illidanShadowTrapGuid;
 extern std::unordered_map<ObjectGuid, Position> illidanShadowTrapDestination;
 extern std::unordered_map<uint32, int> illidanLastPhase;
@@ -196,19 +195,26 @@ extern std::unordered_map<uint32, ObjectGuid> eastFlameGuid;
 extern std::unordered_map<uint32, ObjectGuid> westFlameGuid;
 int GetIllidanPhase(Unit* illidan);
 std::vector<Unit*> GetAllFlameCrashes(Player* bot);
+
+// XorWoW: which Flame of Azzinoth a tank holds. The first two living tanks of assist tank 1, assist tank 2
+// and main tank take one each, so a raid with two tanks has both flames tanked too.
+enum class FlameTankRole : uint8
+{
+    None,
+    West, // first tank; this flame dies last
+    East  // second tank
+};
+FlameTankRole GetFlameTankRole(Player* player);
+
+// XorWoW: middle points of the fires on the ground, and what the Eye Blast has yet to burn
+std::vector<BlackTempleFlamePlanner::Point> GetFlameCrashPoints(Player* bot);
+std::vector<BlackTempleFlamePlanner::Point> GetFlamePhaseFirePoints(Player* bot);
+BlackTempleFlamePlanner::Beam GetEyeBlastBeam(Player* bot);
 std::pair<Unit*, Unit*> GetFlamesOfAzzinoth(Player* bot);
 Player* GetIllidanWarlockTank(Player* bot);
 bool HasParasiticShadowfiend(Player* member);
 Player* GetIllidanTrapperHunter(Player* bot);
 Player* GetBotWithParasiticShadowfiend(Player* bot);
-struct EyeBlastDangerArea
-{
-    Position start;
-    Position end;
-    float width;
-};
-EyeBlastDangerArea GetEyeBlastDangerArea(Player* bot);
-bool IsPositionInEyeBlastDangerArea(Position const& pos, EyeBlastDangerArea const& area);
 GameObject* FindNearestTrap(PlayerbotAI* botAI, Player* bot);
 
 }

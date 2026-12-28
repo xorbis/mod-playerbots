@@ -190,29 +190,11 @@ const std::array<Position, 3> GRATE_POSITIONS = {{
     ILLIDAN_W_GRATE_POSITION
 }};
 
-const Position ILLIDAN_E_GLAIVE_WAITING_POSITION = { 677.656f, 294.066f, 353.192f };
-const std::array<Position, 7> E_GLAIVE_TANK_POSITIONS = {{
-    { 683.000f, 295.000f, 354.000f },
-    { 696.969f, 300.982f, 354.302f },
-    { 691.112f, 287.461f, 354.363f },
-    { 676.674f, 280.797f, 354.268f },
-    { 664.414f, 284.834f, 354.271f },
-    { 656.826f, 295.113f, 354.165f },
-    { 665.000f, 304.000f, 354.000f }
-}};
+// XorWoW: north of each blade, where the flame tanks stand from the start (see BTFlamePlanner.h)
+const Position ILLIDAN_E_GLAIVE_WAITING_POSITION = { 686.060f, 285.220f, 354.300f };
+const Position ILLIDAN_W_GLAIVE_WAITING_POSITION = { 684.230f, 325.230f, 354.300f };
 
-const Position ILLIDAN_W_GLAIVE_WAITING_POSITION = { 676.102f, 316.305f, 353.192f };
-const std::array<Position, 7> W_GLAIVE_TANK_POSITIONS = {{
-    { 697.208f, 313.475f, 354.234f },
-    { 681.000f, 318.000f, 354.000f },
-    { 664.000f, 307.000f, 354.000f },
-    { 656.161f, 314.132f, 354.092f },
-    { 665.080f, 326.905f, 354.128f },
-    { 678.809f, 329.968f, 354.387f },
-    { 690.889f, 324.277f, 354.204f }
-}};
-
-std::unordered_map<ObjectGuid, size_t> flameTankWaypointIndex;
+std::unordered_map<ObjectGuid, BlackTempleFlamePlanner::Point> flameTankLeadPoint;
 std::unordered_map<ObjectGuid, ObjectGuid> illidanShadowTrapGuid;
 std::unordered_map<ObjectGuid, Position> illidanShadowTrapDestination;
 std::unordered_map<uint32, int> illidanLastPhase;
@@ -230,7 +212,8 @@ int GetIllidanPhase(Unit* illidan)
     }
 
     // Transitioning from Phase 2 to Phase 3
-    float x, y, z;
+    // XorWoW: GetDestination leaves the coordinates alone when he is not moving
+    float x = 0.0f, y = 0.0f, z = 0.0f;
     illidan->GetMotionMaster()->GetDestination(x, y, z);
     Position dest(x, y, z);
     if ((dest.GetExactDist2d(ILLIDAN_LANDING_POSITION) < 0.2f ||
@@ -284,6 +267,70 @@ std::vector<Unit*> GetAllFlameCrashes(Player* bot)
     }
 
     return flameCrashes;
+}
+
+static std::vector<BlackTempleFlamePlanner::Point> GetFirePoints(
+    Player* bot, std::vector<uint32> const& entries)
+{
+    std::list<Creature*> creatureList;
+    constexpr float searchRadius = 100.0f;
+    bot->GetCreatureListWithEntryInGrid(creatureList, entries, searchRadius);
+
+    std::vector<BlackTempleFlamePlanner::Point> fires;
+    for (Creature* creature : creatureList)
+    {
+        if (creature && creature->IsAlive())
+            fires.push_back({ creature->GetPositionX(), creature->GetPositionY() });
+    }
+
+    return fires;
+}
+
+std::vector<BlackTempleFlamePlanner::Point> GetFlameCrashPoints(Player* bot)
+{
+    return GetFirePoints(bot, { static_cast<uint32>(BlackTempleNpcs::NPC_FLAME_CRASH) });
+}
+
+std::vector<BlackTempleFlamePlanner::Point> GetFlamePhaseFirePoints(Player* bot)
+{
+    return GetFirePoints(bot, { static_cast<uint32>(BlackTempleNpcs::NPC_BLAZE),
+                                static_cast<uint32>(BlackTempleNpcs::NPC_DEMON_FIRE) });
+}
+
+FlameTankRole GetFlameTankRole(Player* player)
+{
+    Group* group = player->GetGroup();
+    if (!group || !player->IsAlive() || !PlayerbotAI::IsTank(player))
+        return FlameTankRole::None;
+
+    std::array<Player*, 3> tanks = {};
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || !member->IsAlive() || member->GetMap() != player->GetMap())
+            continue;
+
+        if (PlayerbotAI::IsAssistTankOfIndex(member, 0, true))
+            tanks[0] = member;
+        else if (PlayerbotAI::IsAssistTankOfIndex(member, 1, true))
+            tanks[1] = member;
+        else if (PlayerbotAI::IsMainTank(member) && PlayerbotAI::IsTank(member))
+            tanks[2] = member;
+    }
+
+    FlameTankRole role = FlameTankRole::West;
+    for (Player* tank : tanks)
+    {
+        if (!tank)
+            continue;
+        if (tank == player)
+            return role;
+        if (role == FlameTankRole::East)
+            break;
+        role = FlameTankRole::East;
+    }
+
+    return FlameTankRole::None;
 }
 
 std::pair<Unit*, Unit*> GetFlamesOfAzzinoth(Player* bot)
@@ -392,61 +439,28 @@ Player* GetBotWithParasiticShadowfiend(Player* bot)
     return nullptr;
 }
 
-EyeBlastDangerArea GetEyeBlastDangerArea(Player* bot)
+BlackTempleFlamePlanner::Beam GetEyeBlastBeam(Player* bot)
 {
     constexpr float searchRadius = 100.0f;
     std::list<Creature*> creatureList;
     bot->GetCreatureListWithEntryInGrid(
         creatureList, static_cast<uint32>(BlackTempleNpcs::NPC_ILLIDAN_DB_TARGET), searchRadius);
 
-    Creature* eyeBlastTrigger = nullptr;
     for (Creature* creature : creatureList)
     {
-        if (creature && creature->IsAlive())
-        {
-            eyeBlastTrigger = creature;
-            break;
-        }
+        if (!creature || !creature->IsAlive())
+            continue;
+
+        // At the end of its path the trigger has no destination: the beam still burns where it stands
+        float x = creature->GetPositionX();
+        float y = creature->GetPositionY();
+        float z = creature->GetPositionZ();
+        const BlackTempleFlamePlanner::Point start = { x, y };
+        creature->GetMotionMaster()->GetDestination(x, y, z);
+        return { start, { x, y }, true };
     }
 
-    if (!eyeBlastTrigger)
-        return {};
-
-    Position startPos = Position(eyeBlastTrigger->GetPositionX(), eyeBlastTrigger->GetPositionY(),
-                                    eyeBlastTrigger->GetPositionZ());
-
-    float destX, destY, destZ;
-    eyeBlastTrigger->GetMotionMaster()->GetDestination(destX, destY, destZ);
-    Position endPos(destX, destY, destZ);
-
-    if (startPos.GetExactDist2d(endPos) < 0.1f)
-        return {};
-
-    constexpr float eyeBlastWidth = 9.0f;
-    return { startPos, endPos, eyeBlastWidth };
-}
-
-bool IsPositionInEyeBlastDangerArea(Position const& pos, EyeBlastDangerArea const& area)
-{
-    const float dx = area.end.GetPositionX() - area.start.GetPositionX();
-    const float dy = area.end.GetPositionY() - area.start.GetPositionY();
-    const float length = area.start.GetExactDist2d(area.end.GetPositionX(), area.end.GetPositionY());
-
-    if (length < 0.1f)
-        return false;
-
-    const float projectionFactor = (
-        (pos.GetPositionX() - area.start.GetPositionX()) * dx + (
-            pos.GetPositionY() - area.start.GetPositionY()) * dy) / (length * length);
-
-    const float clampedProjectionFactor = std::clamp(projectionFactor, 0.0f, 1.0f);
-
-    const float closestX = area.start.GetPositionX() + clampedProjectionFactor * dx;
-    const float closestY = area.start.GetPositionY() + clampedProjectionFactor * dy;
-
-    const float distToLine = pos.GetExactDist2d(closestX, closestY);
-
-    return distToLine < area.width;
+    return {};
 }
 
 GameObject* FindNearestTrap(PlayerbotAI* botAI, Player*)

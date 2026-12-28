@@ -645,11 +645,8 @@ bool IllidanStormrageParasiticShadowfiendsRunWildTrigger::IsActive()
 
 bool IllidanStormrageBossSummonedFlamesOfAzzinothTrigger::IsActive()
 {
-    if (!botAI->IsAssistTankOfIndex(bot, 0, true) &&
-        !botAI->IsAssistTankOfIndex(bot, 1, true))
-    {
+    if (GetFlameTankRole(bot) == FlameTankRole::None)
         return false;
-    }
 
     Unit* illidan = AI_VALUE2(Unit*, "find target", "illidan stormrage");
     return illidan && GetIllidanPhase(illidan) == 2;
@@ -667,11 +664,8 @@ bool IllidanStormragePetsDieToFireTrigger::IsActive()
 
 bool IllidanStormrageGrateIsSafeFromFlamesTrigger::IsActive()
 {
-    if (botAI->IsAssistTankOfIndex(bot, 0, true) ||
-        botAI->IsAssistTankOfIndex(bot, 1, true))
-    {
+    if (GetFlameTankRole(bot) != FlameTankRole::None)
         return false;
-    }
 
     Unit* illidan = AI_VALUE2(Unit*, "find target", "illidan stormrage");
     return illidan && GetIllidanPhase(illidan) == 2;

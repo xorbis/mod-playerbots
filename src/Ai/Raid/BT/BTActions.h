@@ -459,8 +459,9 @@ public:
     bool Execute(Event event) override;
 
 private:
-    bool RepositionToAvoidEyeBlast(Unit* illidan, BlackTempleHelpers::EyeBlastDangerArea const& dangerArea);
-    bool RepositionToAvoidBlaze(Unit* eastFlame, Unit* westFlame);
+    bool HoldFlameFacingNorth(Unit* flame, bool east,
+        std::vector<BlackTempleFlamePlanner::Point> const& fires, BlackTempleFlamePlanner::Beam const& beam);
+    bool StepTo(BlackTempleFlamePlanner::Point const& target);
 };
 
 class IllidanStormrageControlPetAggressionAction : public Action
