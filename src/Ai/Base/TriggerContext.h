@@ -74,7 +74,7 @@ public:
         creators["loss of control"] = &TriggerContext::loss_of_control;
         creators["fear charm sleep"] = &TriggerContext::fear_charm_sleep;
         creators["party member mind controlled"] = &TriggerContext::party_member_mind_controlled;
-        creators["raid mark unmark"] = &TriggerContext::raid_mark_unmark;
+        creators["raid mark warn"] = &TriggerContext::raid_mark_warn;
         creators["raid mark reach"] = &TriggerContext::raid_mark_reach;
         creators["raid mark cast"] = &TriggerContext::raid_mark_cast;
         creators["raid mark pet"] = &TriggerContext::raid_mark_pet;
@@ -404,9 +404,9 @@ private:
     {
         return new PartyMemberMindControlledTrigger(botAI);
     }
-    static Trigger* raid_mark_unmark(PlayerbotAI* botAI)
+    static Trigger* raid_mark_warn(PlayerbotAI* botAI)
     {
-        return new RaidMarkJobTrigger(botAI, "raid mark unmark", RaidMarkJobType::Unmark);
+        return new RaidMarkJobTrigger(botAI, "raid mark warn", RaidMarkJobType::Warn);
     }
     static Trigger* raid_mark_reach(PlayerbotAI* botAI)
     {

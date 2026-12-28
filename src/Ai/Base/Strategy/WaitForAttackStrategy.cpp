@@ -85,7 +85,7 @@ float WaitForAttackMultiplier::GetValue(Action* action)
         actionName != "pull action" &&
         actionName != "pull end" &&
         // XorWoW: crowd control on marked mobs goes in on the pull, before the damage dealers start
-        actionName != "raid mark unmark" &&
+        actionName != "raid mark warn" &&
         actionName != "raid mark reach" &&
         actionName != "raid mark cast" &&
         actionName != "raid mark pet")

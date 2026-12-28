@@ -178,7 +178,7 @@ public:
         creators["berserking"] = &ActionContext::berserking;
         creators["every man for himself"] = &ActionContext::every_man_for_himself;
         creators["cc mind controlled member"] = &ActionContext::cc_mind_controlled_member;
-        creators["raid mark unmark"] = &ActionContext::raid_mark_unmark;
+        creators["raid mark warn"] = &ActionContext::raid_mark_warn;
         creators["raid mark reach"] = &ActionContext::raid_mark_reach;
         creators["raid mark cast"] = &ActionContext::raid_mark_cast;
         creators["raid mark pet"] = &ActionContext::raid_mark_pet;
@@ -390,7 +390,7 @@ private:
     static Action* berserking(PlayerbotAI* botAI) { return new CastBerserkingAction(botAI); }
     static Action* every_man_for_himself(PlayerbotAI* botAI) { return new CastEveryManForHimselfAction(botAI); }
     static Action* cc_mind_controlled_member(PlayerbotAI* botAI) { return new CastCcOnMindControlledAction(botAI); }
-    static Action* raid_mark_unmark(PlayerbotAI* botAI) { return new RaidMarkUnmarkAction(botAI); }
+    static Action* raid_mark_warn(PlayerbotAI* botAI) { return new RaidMarkWarnAction(botAI); }
     static Action* raid_mark_reach(PlayerbotAI* botAI) { return new RaidMarkReachAction(botAI); }
     static Action* raid_mark_cast(PlayerbotAI* botAI) { return new RaidMarkCastAction(botAI); }
     static Action* raid_mark_pet(PlayerbotAI* botAI) { return new RaidMarkPetAction(botAI); }

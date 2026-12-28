@@ -8,6 +8,7 @@
 #include "CharmInfo.h"
 #include "CreatureAI.h"
 #include "Group.h"
+#include "ObjectAccessor.h"
 #include "Pet.h"
 #include "PlayerbotAIConfig.h"
 #include "PlayerbotTextMgr.h"
@@ -20,7 +21,7 @@
 
 namespace
 {
-    // Reference spells for the cross: it is only unmarked when the mob shrugs off both fears and stuns
+    // Reference spells for the cross: the immunity warning only comes when the mob shrugs off both fears and stuns
     constexpr uint32 SPELL_FEAR_RANK_1 = 5782;
     constexpr uint32 SPELL_HAMMER_OF_JUSTICE_RANK_1 = 853;
     // Freezing Trap lays an object; the freeze itself comes from this spell
@@ -48,10 +49,22 @@ namespace
     }
 }
 
+// Encounter strategies and "rti" marking put icons up for their own use (the Maulgar fight crosses Krosh as the ranged
+// kill target): only icons a person placed are crowd control orders. An unknown or logged out setter counts as a person.
+bool RaidMarks::IsPlacedByBot(Group* group, uint8 icon)
+{
+    ObjectGuid setter = group->GetTargetIconSetter(icon);
+    if (!setter || !setter.IsPlayer())
+        return false;
+
+    Player* player = ObjectAccessor::FindConnectedPlayer(setter);
+    return player && GET_PLAYERBOT_AI(player);
+}
+
 Unit* RaidMarks::GetMarkedUnit(PlayerbotAI* botAI, Group* group, uint8 icon)
 {
     ObjectGuid guid = group->GetTargetIcon(icon);
-    if (!guid)
+    if (!guid || IsPlacedByBot(group, icon))
         return nullptr;
 
     Player* bot = botAI->GetBot();
@@ -98,16 +111,39 @@ bool RaidMarks::IsBeingCrowdControlled(Player* bot, Unit* unit)
 }
 
 // Wrong creature type (Polymorph on undead, Shackle on a beast...) or immune to the effect. Diminishing returns
-// are not immunity: they wear off, so they never remove a mark.
+// are not immunity: they wear off, so they never raise the warning.
 bool RaidMarks::IsImmune(Unit* unit, SpellInfo const* spellInfo)
 {
     return spellInfo && (!spellInfo->CheckTargetCreatureType(unit) || unit->IsImmunedToSpell(spellInfo));
 }
 
+namespace
+{
+    // Kept on the group: the bots marking a mob share its map, so they run on the same map thread
+    struct RaidMarkWarnings : public DataMap::Base
+    {
+        ObjectGuid warned[RaidMarks::CC_ICON_COUNT];
+    };
+
+    constexpr char const* RAID_MARK_WARNINGS_KEY = "xorwow_raid_mark_warnings";
+}
+
+bool RaidMarks::WasWarned(Group* group, uint8 icon, ObjectGuid target)
+{
+    RaidMarkWarnings const* warnings = group->CustomData.Get<RaidMarkWarnings>(RAID_MARK_WARNINGS_KEY);
+    return warnings && icon < CC_ICON_COUNT && warnings->warned[icon] == target;
+}
+
+void RaidMarks::SetWarned(Group* group, uint8 icon, ObjectGuid target)
+{
+    if (icon < CC_ICON_COUNT)
+        group->CustomData.GetDefault<RaidMarkWarnings>(RAID_MARK_WARNINGS_KEY)->warned[icon] = target;
+}
+
 bool RaidMarks::HasCcMark(Group* group, Unit* unit)
 {
     for (uint8 icon = 0; icon < CC_ICON_COUNT; ++icon)
-        if (group->GetTargetIcon(icon) == unit->GetGUID())
+        if (group->GetTargetIcon(icon) == unit->GetGUID() && !IsPlacedByBot(group, icon))
             return true;
 
     return false;
@@ -180,7 +216,10 @@ bool RaidMarkJobValue::TryCrowdControl(RaidMarkJob& job, Unit* target, uint8 ico
     SpellInfo const* immunityInfo = sSpellMgr->GetSpellInfo(immunitySpellId ? immunitySpellId : spellId);
     if (RaidMarks::IsImmune(target, immunityInfo))
     {
-        job.type = RaidMarkJobType::Unmark;
+        if (RaidMarks::WasWarned(bot->GetGroup(), icon, target->GetGUID()))
+            return false;
+
+        job.type = RaidMarkJobType::Warn;
         job.target = target->GetGUID();
         job.spellId = spellId;
         job.icon = icon;
@@ -297,11 +336,14 @@ bool RaidMarkJobValue::TryCross(RaidMarkJob& job, Group* group, Unit* cross, Uni
     if (spells.empty())
         return false;
 
-    // Nothing in the group can fear or stun it: drop the mark so nobody keeps trying
+    // Nothing in the group can fear or stun it: warn once, keep the mark, and leave the mob alone
     if (RaidMarks::IsImmune(cross, sSpellMgr->GetSpellInfo(SPELL_FEAR_RANK_1)) &&
         RaidMarks::IsImmune(cross, sSpellMgr->GetSpellInfo(SPELL_HAMMER_OF_JUSTICE_RANK_1)))
     {
-        job.type = RaidMarkJobType::Unmark;
+        if (RaidMarks::WasWarned(group, RaidMarks::ICON_CROSS, cross->GetGUID()))
+            return false;
+
+        job.type = RaidMarkJobType::Warn;
         job.target = cross->GetGUID();
         job.spellId = SPELL_FEAR_RANK_1;
         job.icon = RaidMarks::ICON_CROSS;
@@ -426,7 +468,7 @@ bool RaidMarkJobValue::IsWarlockNearby(Group* group)
 
 void RaidMarksStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
 {
-    triggers.push_back(new TriggerNode("raid mark unmark", { NextAction("raid mark unmark", ACTION_INTERRUPT + 3) }));
+    triggers.push_back(new TriggerNode("raid mark warn", { NextAction("raid mark warn", ACTION_INTERRUPT + 3) }));
     triggers.push_back(new TriggerNode("raid mark cast", { NextAction("raid mark cast", ACTION_INTERRUPT + 2) }));
     triggers.push_back(new TriggerNode("raid mark reach", { NextAction("raid mark reach", ACTION_INTERRUPT + 1) }));
     triggers.push_back(new TriggerNode("raid mark pet", { NextAction("raid mark pet", ACTION_INTERRUPT) }));
@@ -445,7 +487,7 @@ void RaidMarksStrategy::AppendTargetExclusions(GuidSet& exclusions, TargetValueE
 
     GuidSet marked;
     for (uint8 icon = 0; icon < RaidMarks::CC_ICON_COUNT; ++icon)
-        if (ObjectGuid guid = group->GetTargetIcon(icon))
+        if (ObjectGuid guid = group->GetTargetIcon(icon); guid && !RaidMarks::IsPlacedByBot(group, icon))
             marked.insert(guid);
 
     if (marked.empty())
@@ -472,31 +514,35 @@ void RaidMarksStrategy::AppendTargetExclusions(GuidSet& exclusions, TargetValueE
 
 bool RaidMarkJobTrigger::IsActive() { return AI_VALUE(RaidMarkJob, "raid mark job").type == _type; }
 
-bool RaidMarkUnmarkAction::isUseful()
+bool RaidMarkWarnAction::isUseful()
 {
     RaidMarkJob job = AI_VALUE(RaidMarkJob, "raid mark job");
     Group* group = bot->GetGroup();
-    return job.type == RaidMarkJobType::Unmark && group && group->GetTargetIcon(job.icon) == job.target;
+    return job.type == RaidMarkJobType::Warn && group && group->GetTargetIcon(job.icon) == job.target &&
+           !RaidMarks::WasWarned(group, job.icon, job.target);
 }
 
-bool RaidMarkUnmarkAction::Execute(Event /*event*/)
+bool RaidMarkWarnAction::Execute(Event /*event*/)
 {
     RaidMarkJob job = AI_VALUE(RaidMarkJob, "raid mark job");
     Group* group = bot->GetGroup();
     if (!group || group->GetTargetIcon(job.icon) != job.target)
         return false;
 
-    Unit* target = botAI->GetUnit(job.target);
-    SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(job.spellId);
-    group->SetTargetIcon(job.icon, bot->GetGUID(), ObjectGuid::Empty);
+    // The mark stays: the warning is said once, and the bots leave this mob alone while it holds the icon
+    RaidMarks::SetWarned(group, job.icon, job.target);
     context->GetValue<RaidMarkJob>("raid mark job")->Reset();
 
-    if (target && spellInfo)
-        botAI->SayToParty(PlayerbotTextMgr::instance().GetBotTextOrDefault(
-            "raid_mark_immune", "%target is immune to %spell, I removed the %icon.",
-            { { "%target", target->GetName() },
-              { "%spell", spellInfo->SpellName[0] },
-              { "%icon", iconNames[job.icon] } }));
+    Unit* target = botAI->GetUnit(job.target);
+    SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(job.spellId);
+    if (!target || !spellInfo)
+        return true;
+
+    std::string const spellName =
+        job.icon == RaidMarks::ICON_CROSS ? "fear and stuns" : std::string(spellInfo->SpellName[0]);
+    botAI->SayToParty(PlayerbotTextMgr::instance().GetBotTextOrDefault(
+        "raid_mark_immune", "Warning: %target (%icon) is immune to %spell.",
+        { { "%target", target->GetName() }, { "%spell", spellName }, { "%icon", iconNames[job.icon] } }));
 
     return true;
 }

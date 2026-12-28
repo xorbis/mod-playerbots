@@ -26,13 +26,14 @@ class SpellInfo;
 //   circle   tanked by a hunter pet or a warlock voidwalker
 // Only the sap happens before the pull; every other job waits until the marked mob is in combat. Marks are read
 // from the group every evaluation, so moving or replacing a mark redirects the bots at once. DPS and tanks leave
-// the marked mobs alone while an unmarked enemy is left to fight. A mark on a mob immune to its crowd control is
-// removed by the bot that would have cast it.
+// the marked mobs alone while an unmarked enemy is left to fight. A mark on a mob immune to its crowd control stays
+// where it is: the bot that would have cast it warns the party once, then leaves that mob alone. Only icons a person
+// placed count; icons put up by bots (encounter strategies, "rti" marking) are ignored.
 
 enum class RaidMarkJobType : uint8
 {
     None,
-    Unmark,     // the marked mob is immune: clear the icon
+    Warn,       // the marked mob is immune: tell the party once, the icon stays
     Reach,      // walk into range / line of sight of the marked mob
     Cast,       // cast the crowd control (or stealth / vanish / trap on the bot itself)
     PetCommand  // send the pet at a target, or call it back when the target is empty
@@ -61,11 +62,15 @@ public:
     static constexpr uint8 ICON_SKULL = 7;
     static constexpr uint8 CC_ICON_COUNT = 7;  // every icon but the skull
 
+    static bool IsPlacedByBot(Group* group, uint8 icon);
     static Unit* GetMarkedUnit(PlayerbotAI* botAI, Group* group, uint8 icon);
     static bool IsCrowdControlled(Unit* unit);
     static bool IsBeingCrowdControlled(Player* bot, Unit* unit);
     static bool IsImmune(Unit* unit, SpellInfo const* spellInfo);
     static bool HasCcMark(Group* group, Unit* unit);
+    // The immunity warning goes out once per icon and mob, whichever bot sees it first
+    static bool WasWarned(Group* group, uint8 icon, ObjectGuid target);
+    static void SetWarned(Group* group, uint8 icon, ObjectGuid target);
 };
 
 class RaidMarkJobValue : public CalculatedValue<RaidMarkJob>
@@ -110,10 +115,10 @@ private:
     RaidMarkJobType _type;
 };
 
-class RaidMarkUnmarkAction : public Action
+class RaidMarkWarnAction : public Action
 {
 public:
-    explicit RaidMarkUnmarkAction(PlayerbotAI* botAI) : Action(botAI, "raid mark unmark") {}
+    explicit RaidMarkWarnAction(PlayerbotAI* botAI) : Action(botAI, "raid mark warn") {}
 
     bool Execute(Event event) override;
     bool isUseful() override;
