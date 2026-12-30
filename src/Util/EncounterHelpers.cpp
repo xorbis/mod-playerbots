@@ -5,7 +5,11 @@
  */
 
 #include "EncounterHelpers.h"
+#include "AttackAction.h"
+#include "AttackersValue.h"
 #include "CellImpl.h"
+#include "CharmInfo.h"
+#include "Creature.h"
 #include "DKActions.h"
 #include "DruidActions.h"
 #include "DruidBearActions.h"
@@ -16,11 +20,18 @@
 #include "HunterActions.h"
 #include "InstanceScript.h"
 #include "MageActions.h"
+#include "MotionMaster.h"
+#include "ObjectAccessor.h"
 #include "PaladinActions.h"
+#include "PathGenerator.h"
+#include "Pet.h"
 #include "Playerbots.h"
 #include "RogueActions.h"
 #include "RtiTargetValue.h"
 #include "ShamanActions.h"
+#include "Spell.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "WarlockActions.h"
 #include "WarriorActions.h"
 #include <algorithm>
@@ -573,6 +584,561 @@ bool IsAoeThreatAction(Player* bot, Action* action)
         default:
             return false;
     }
+}
+
+// XorWoW: from upstream, as needed by the Sunwell strategy
+
+bool IsBossInProgress(WorldObject* object, uint32 mapId, uint32 bossId)
+{
+    if (!object || object->GetMapId() != mapId)
+        return false;
+
+    InstanceScript* instance = object->GetInstanceScript();
+    return instance && instance->GetBossState(bossId) == IN_PROGRESS;
+}
+
+GuidVector const& GetInstanceObjectList(
+    InstanceObjectList& list, uint32 intervalMs, Player* bot, GuidVector (*search)(Player*))
+{
+    uint32 const now = getMSTime();
+    if (!list.refreshedAt || getMSTimeDiff(*list.refreshedAt, now) >= intervalMs)
+    {
+        list.guids = search(bot);
+        list.refreshedAt = now;
+    }
+
+    return list.guids;
+}
+
+namespace
+{
+
+class CreatureEntriesAroundCheck
+{
+public:
+    CreatureEntriesAroundCheck(
+        Position const& center, float radius, std::vector<uint32> const& entries, bool includeDead)
+        : _center(center), _radius(radius), _entries(entries), _includeDead(includeDead) {}
+
+    bool operator()(Creature* creature) const
+    {
+        return std::find(_entries.begin(), _entries.end(), creature->GetEntry()) !=
+            _entries.end() && (_includeDead || creature->IsAlive()) &&
+            creature->GetExactDist2d(_center) <= _radius;
+    }
+
+private:
+    Position const& _center;
+    float const _radius;
+    std::vector<uint32> const& _entries;
+    bool const _includeDead;
+};
+
+}
+
+GuidVector FindCreatureGuidsAround(
+    Player* bot, Position const& center, float radius, std::vector<uint32> const& entries,
+    bool includeDead)
+{
+    std::list<Creature*> creatures;
+    CreatureEntriesAroundCheck check(center, radius, entries, includeDead);
+    Acore::CreatureListSearcher<CreatureEntriesAroundCheck> searcher(bot, creatures, check);
+    Cell::VisitObjects(
+        center.GetPositionX(), center.GetPositionY(), bot->GetMap(), searcher, radius);
+
+    GuidVector guids;
+    guids.reserve(creatures.size());
+    for (Creature* creature : creatures)
+        guids.push_back(creature->GetGUID());
+
+    return guids;
+}
+
+bool GetPathStepTowardPoint(
+    Player* bot, Position const& destination, float stopDistance, float stepDistance,
+    float& stepX, float& stepY)
+{
+    if (bot->GetExactDist(destination) < stopDistance)
+        return false;
+
+    // Steps end a little inside stopDistance. If a step ended exactly on it, float rounding would
+    // decide a caller's arrival test at the same distance, and a bot that failed it would be stuck
+    // due to having not arrived but having no step left to take it closer.
+    constexpr float stopMargin = 0.1f;
+    float const aimDistance = std::max(0.0f, stopDistance - stopMargin);
+
+    PathGenerator path(bot);
+    path.CalculatePath(
+        destination.GetPositionX(), destination.GetPositionY(), destination.GetPositionZ());
+    if (!(path.GetPathType() & (PATHFIND_NORMAL | PATHFIND_INCOMPLETE | PATHFIND_SHORTCUT)))
+        return false;
+
+    Movement::PointsArray const& points = path.GetPath();
+    if (points.size() < 2)
+        return false;
+
+    G3D::Vector3 const targetPos(
+        destination.GetPositionX(), destination.GetPositionY(), destination.GetPositionZ());
+
+    float remaining = stepDistance;
+    for (std::size_t i = 1; i < points.size(); ++i)
+    {
+        G3D::Vector3 const& from = points[i - 1];
+        G3D::Vector3 const& to = points[i];
+
+        float const segment = (to - from).length();
+        if (segment <= 0.0f)
+            continue;
+
+        float const toDist = (to - targetPos).length();
+        float ratio = 1.0f;
+
+        if (toDist < aimDistance)
+        {
+            float const fromDist = (from - targetPos).length();
+            if (fromDist <= aimDistance)
+                break;
+
+            float const a = segment * segment;
+            float const b = (from - targetPos).dot(to - from);
+            float const c = fromDist * fromDist - aimDistance * aimDistance;
+            ratio = (-b - std::sqrt(std::max(0.0f, b * b - a * c))) / a;
+        }
+
+        if (segment * ratio >= remaining)
+            ratio = remaining / segment;
+
+        remaining -= segment * ratio;
+
+        G3D::Vector3 const step = from + (to - from) * ratio;
+        stepX = step.x;
+        stepY = step.y;
+
+        if (remaining <= 0.0f || ratio < 1.0f)
+            return true;
+    }
+
+    return remaining < stepDistance;
+}
+
+bool GetPathStepTowardUnit(
+    Player* bot, Unit* target, float stopDistance, float stepDistance, float& stepX, float& stepY)
+{
+    if (!target)
+        return false;
+
+    return GetPathStepTowardPoint(
+        bot, target->GetPosition(), stopDistance, stepDistance, stepX, stepY);
+}
+
+// Spell Range
+
+float GetStandardSpellRange(PlayerbotAI* botAI)
+{
+    return botAI->GetRange("spell") + CONTACT_DISTANCE;
+}
+
+// The test OutOfRangeTrigger::IsActive runs for "enemy out of spell range".
+bool IsWithinStandardSpellRange(Player* bot, Unit* target, float standardSpellRange)
+{
+    return target && bot->IsWithinCombatRange(target, standardSpellRange);
+}
+
+bool IsWithinStandardSpellRange(PlayerbotAI* botAI, Unit* target)
+{
+    return IsWithinStandardSpellRange(botAI->GetBot(), target, GetStandardSpellRange(botAI));
+}
+
+// Classifies the spell the way PlayerbotAI::CastSpell aims it and Spell::CheckRange measures it.
+SpellReach GetSpellReach(Unit* caster, uint32 spellId)
+{
+    SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(spellId);
+    if (!spellInfo || !spellInfo->RangeEntry)
+        return {};
+
+    auto const getSelfReach = [&]()
+    {
+        float radius = 0.0f;
+        for (SpellEffectInfo const& effect : spellInfo->Effects)
+            radius = std::max(radius, effect.CalcRadius(caster));
+
+        return SpellReach{ SpellReachType::Self, radius, radius };
+    };
+
+    // Range entry 1 is "Self Only", which CheckRange passes without measuring.
+    SpellRangeEntry const* rangeEntry = spellInfo->RangeEntry;
+    if (rangeEntry->ID == 1)
+        return getSelfReach();
+
+    float const hostileRange = spellInfo->GetMaxRange(false, caster);
+    float const friendlyRange = rangeEntry->RangeMax[0] == rangeEntry->RangeMax[1] ?
+        hostileRange : spellInfo->GetMaxRange(true, caster);
+
+    // With no target unit, CheckRange takes the friendly range.
+    if (spellInfo->Targets & TARGET_FLAG_DEST_LOCATION)
+        return { SpellReachType::Point, friendlyRange, friendlyRange };
+
+    // CastSpell aims these at the caster's own position.
+    if (spellInfo->Targets & TARGET_FLAG_SOURCE_LOCATION)
+        return getSelfReach();
+
+    SpellReachType const type =
+        rangeEntry->Flags & SPELL_RANGE_MELEE ? SpellReachType::Melee : SpellReachType::Target;
+    return { type, hostileRange, friendlyRange };
+}
+
+bool IsInSpellReach(Unit* caster, Unit* target, SpellReach const& reach)
+{
+    if (!target)
+        return false;
+
+    float const range = reach.hostileRange == reach.friendlyRange || caster->IsHostileTo(target) ?
+        reach.hostileRange : reach.friendlyRange;
+
+    switch (reach.type)
+    {
+        case SpellReachType::Self:
+        {
+            // An area search adds a creature victim's combat reach for a player-controlled caster.
+            float const victimReach =
+                target->IsControlledByPlayer() ? 0.0f : target->GetCombatReach();
+            return caster->GetExactDist(target) <= range + victimReach;
+        }
+        case SpellReachType::Point:
+            return caster->GetExactDist(target) < range + caster->GetCombatReach();
+        case SpellReachType::Melee:
+            return caster->IsWithinMeleeRange(target, std::max(range - 2 * MIN_MELEE_REACH, 0.0f));
+        case SpellReachType::Target:
+            return caster->IsWithinCombatRange(target, range);
+        default:
+            return false;
+    }
+}
+
+bool IsInSpellReach(Unit* caster, Unit* target, uint32 spellId)
+{
+    return IsInSpellReach(caster, target, GetSpellReach(caster, spellId));
+}
+
+bool IsBlinkOrDisengage(Player* bot, Action* action)
+{
+    uint8 const botClass = bot->getClass();
+    return (botClass == CLASS_MAGE && dynamic_cast<CastBlinkBackAction*>(action)) ||
+        (botClass == CLASS_HUNTER && dynamic_cast<CastDisengageAction*>(action));
+}
+
+bool IsDpsHoldCandidate(Player* bot, Action* action)
+{
+    if (!dynamic_cast<CastSpellAction*>(action) && !dynamic_cast<AttackAction*>(action))
+        return false;
+
+    return PlayerbotAI::IsTank(bot) || !dynamic_cast<CastHealingSpellAction*>(action);
+}
+
+float GetDpsHoldValue(Player* bot, Action* action)
+{
+    if (bot->getClass() == CLASS_SHAMAN && dynamic_cast<CastTotemAction*>(action))
+        return 0.0f;
+
+    bool const castOnRaidSpell = dynamic_cast<CastBuffSpellAction*>(action) ||
+        dynamic_cast<CastCureSpellAction*>(action) ||
+        dynamic_cast<CurePartyMemberAction*>(action) ||
+        dynamic_cast<ResurrectPartyMemberAction*>(action) ||
+        dynamic_cast<CastProtectSpellAction*>(action);
+
+    return castOnRaidSpell ? 1.0f : 0.0f;
+}
+
+// Stopping Attacks and Offensive Channels
+
+namespace
+{
+
+// Blizzard, Hurricane, Rain of Fire, and Volley have no unit target. TARGET_DEST_DYNOBJ_ENEMY
+// excludes friendly channeled AoEs.
+bool IsGroundChannelOnEnemies(Spell const* channel)
+{
+    return channel && std::ranges::any_of(
+        channel->GetSpellInfo()->Effects, [](SpellEffectInfo const& effect)
+        { return effect.TargetA.GetTarget() == TARGET_DEST_DYNOBJ_ENEMY; });
+}
+
+bool IsAutoRepeatAimedAt(Player* bot, Unit* target)
+{
+    if (!target)
+        return false;
+
+    Spell* shot = bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL);
+    return shot && shot->m_targets.GetUnitTargetGUID() == target->GetGUID();
+}
+
+// True if the channel is on this unit, or on the ground at enemies (which counts as on every
+// enemy). Excludes a self-channel (e.g., Evocation).
+bool IsChannelAimedAt(Player* bot, Unit* target)
+{
+    if (!target)
+        return false;
+
+    Spell* channel = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+    return channel && (channel->m_targets.GetUnitTargetGUID() == target->GetGUID() ||
+        IsGroundChannelOnEnemies(channel));
+}
+
+// True if the channel is on a hostile unit, whichever one, or on the ground at enemies. Excludes a
+// self-channel or channeled heal (Tranquility, Divine Hymn, Penance on an ally).
+bool IsOffensiveChannel(Player* bot, Spell const* channel)
+{
+    if (!channel)
+        return false;
+
+    if (Unit* unitTarget = channel->m_targets.GetUnitTarget())
+        return bot->IsHostileTo(unitTarget);
+
+    return IsGroundChannelOnEnemies(channel);
+}
+
+} // end anonymous namespace (Stopping Attacks and Offensive Channels)
+
+bool StopAttackingAndChanneling(Player* bot)
+{
+    bool isStopped = false;
+    if (bot->GetVictim())
+    {
+        bot->AttackStop();
+        isStopped = true;
+    }
+
+    if (bot->GetCurrentSpell(CURRENT_MELEE_SPELL))
+    {
+        // AttackStop returns early without a victim, which would leave a queued swing ability.
+        bot->InterruptSpell(CURRENT_MELEE_SPELL);
+        isStopped = true;
+    }
+
+    if (bot->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL))
+    {
+        bot->InterruptSpell(CURRENT_AUTOREPEAT_SPELL);
+        isStopped = true;
+    }
+
+    Spell* channel = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+    if (channel && IsOffensiveChannel(bot, channel))
+    {
+        bot->InterruptSpell(CURRENT_CHANNELED_SPELL);
+        isStopped = true;
+    }
+
+    return isStopped;
+}
+
+bool StopAttackingTarget(Player* bot, Unit* target)
+{
+    if (!target)
+        return false;
+
+    bool isStopped = false;
+    // Unlike StopAttackingAndChanneling, a queued swing ability is canceled only if the bot's swing
+    // is on the target. Otherwise, it fires at the bot's actual victim, not the target.
+    if (bot->GetVictim() == target)
+    {
+        bot->AttackStop();
+        isStopped = true;
+    }
+
+    if (IsAutoRepeatAimedAt(bot, target))
+    {
+        bot->InterruptSpell(CURRENT_AUTOREPEAT_SPELL);
+        isStopped = true;
+    }
+
+    if (IsChannelAimedAt(bot, target))
+    {
+        bot->InterruptSpell(CURRENT_CHANNELED_SPELL);
+        isStopped = true;
+    }
+
+    return isStopped;
+}
+
+void StandDown(PlayerbotAI* botAI)
+{
+    StopAttackingAndChanneling(botAI->GetBot());
+    botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Set(nullptr);
+}
+
+bool SelectTarget(PlayerbotAI* botAI, Unit* target)
+{
+    if (!target)
+        return false;
+
+    auto* currentTarget = botAI->GetAiObjectContext()->GetValue<Unit*>("current target");
+    Unit* oldTarget = currentTarget->Get();
+    if (oldTarget == target && botAI->GetState() == BOT_STATE_COMBAT)
+        return false;
+
+    Player* bot = botAI->GetBot();
+    if (!AttackersValue::IsValidTarget(target, bot))
+        return false;
+
+    if (oldTarget && oldTarget != target)
+        StopAttackingTarget(bot, oldTarget);
+
+    // The swing and the current target can differ if the target changed without calling Attack.
+    if (bot->GetVictim() && bot->GetVictim() != target)
+        bot->AttackStop();
+
+    currentTarget->Set(target);
+    bot->SetSelection(target->GetGUID());
+    botAI->ChangeEngine(BOT_STATE_COMBAT);
+    return true;
+}
+
+// Commanding Pets
+
+bool IsControllableMinion(Unit* unit)
+{
+    Creature* creature = unit ? unit->ToCreature() : nullptr;
+    return creature && creature->IsAlive() && creature->GetCharmInfo();
+}
+
+void CallBackPets(Player* bot)
+{
+    for (Unit* controlled : bot->m_Controlled)
+    {
+        Creature* pet = controlled->ToCreature();
+        CharmInfo* charmInfo = pet ? pet->GetCharmInfo() : nullptr;
+        if (!charmInfo || !pet->IsAlive())
+            continue;
+
+        pet->AttackStop();
+        pet->CastStop();
+        pet->ClearInPetCombat();
+        pet->GetMotionMaster()->MoveFollow(bot, PET_FOLLOW_DIST, pet->GetFollowAngle());
+        if (Pet* playerPet = pet->ToPet())
+            playerPet->ClearCastWhenWillAvailable();
+
+        charmInfo->SetCommandState(COMMAND_FOLLOW);
+        charmInfo->SetIsCommandAttack(false);
+        charmInfo->SetIsAtStay(false);
+        charmInfo->SetIsReturning(true);
+        charmInfo->SetIsCommandFollow(true);
+        charmInfo->SetIsFollowing(false);
+        charmInfo->RemoveStayPosition();
+        charmInfo->SetForcedSpell(0);
+        charmInfo->SetForcedTargetGUID();
+    }
+}
+
+bool HasControllableMinion(Player* bot)
+{
+    return std::any_of(bot->m_Controlled.begin(), bot->m_Controlled.end(), IsControllableMinion);
+}
+
+bool IsMinionStanceWrongForHold(Player* bot, bool isHeld)
+{
+    return std::any_of(
+        bot->m_Controlled.begin(), bot->m_Controlled.end(),
+        [isHeld](Unit* unit)
+        {
+            return IsControllableMinion(unit) &&
+                unit->ToCreature()->HasReactState(REACT_PASSIVE) != isHeld;
+        });
+}
+
+bool SetMinionStancesForHold(Player* bot, bool isHeld, std::vector<SavedMinionStance>& savedStances)
+{
+    if (!isHeld)
+    {
+        Pet* pet = bot->GetPet();
+        CharmInfo* petCharmInfo = pet ? pet->GetCharmInfo() : nullptr;
+        uint32 const petNumber = petCharmInfo ? petCharmInfo->GetPetNumber() : 0;
+
+        bool restored = false;
+        std::vector<SavedMinionStance> petsAway;
+        for (SavedMinionStance const& saved : savedStances)
+        {
+            Creature* minion = nullptr;
+            if (!saved.petNumber)
+                minion = ObjectAccessor::GetCreatureOrPetOrVehicle(*bot, saved.guid);
+            else if (saved.petNumber == petNumber)
+                minion = pet;
+
+            if (minion)
+            {
+                minion->SetReactState(saved.reactState);
+                restored = true;
+            }
+            // A missing guardian has expired, and a new one starts with its default stance, so
+            // its entry is dropped. A missing pet keeps its entry: it comes back passive when it
+            // is revived or summoned again.
+            else if (saved.petNumber)
+                petsAway.push_back(saved);
+        }
+
+        savedStances = std::move(petsAway);
+        return restored;
+    }
+
+    std::vector<Creature*> minionsToHold;
+    for (Unit* unit : bot->m_Controlled)
+    {
+        if (IsControllableMinion(unit) && !unit->ToCreature()->HasReactState(REACT_PASSIVE))
+            minionsToHold.push_back(unit->ToCreature());
+    }
+
+    if (minionsToHold.empty())
+        return false;
+
+    CallBackPets(bot);
+    for (Creature* minion : minionsToHold)
+    {
+        uint32 const petNumber = minion->IsPet() ? minion->GetCharmInfo()->GetPetNumber() : 0;
+        savedStances.push_back({ minion->GetGUID(), petNumber, minion->GetReactState() });
+        minion->SetReactState(REACT_PASSIVE);
+    }
+
+    return true;
+}
+
+// Misdirection
+
+namespace
+{
+
+constexpr uint32 SPELL_MISDIRECTION = 34477;
+constexpr uint32 SPELL_MISDIRECTION_PROC = 35079;
+
+} // end anonymous namespace (Misdirection)
+
+bool IsMisdirectionActive(Player* bot)
+{
+    return bot->HasAura(SPELL_MISDIRECTION) || bot->HasAura(SPELL_MISDIRECTION_PROC);
+}
+
+bool CanUseMisdirection(Player* bot)
+{
+    return IsMisdirectionActive(bot) || !bot->HasSpellCooldown(SPELL_MISDIRECTION);
+}
+
+bool MisdirectToTank(PlayerbotAI* botAI, Unit* enemy, Player* tank)
+{
+    if (!enemy || !tank)
+        return false;
+
+    Player* bot = botAI->GetBot();
+    if (IsInSpellReach(bot, tank, SPELL_MISDIRECTION) &&
+        botAI->CanCastSpell(SPELL_MISDIRECTION, tank))
+    {
+        return botAI->CastSpell(SPELL_MISDIRECTION, tank);
+    }
+
+    if (!IsMisdirectionActive(bot))
+        return false;
+
+    uint32 const steadyShot =
+        botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "steady shot")->Get();
+    return IsInSpellReach(bot, enemy, steadyShot) && botAI->CanCastSpell(steadyShot, enemy) &&
+        botAI->CastSpell(steadyShot, enemy);
 }
 
 }
