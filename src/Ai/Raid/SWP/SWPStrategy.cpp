@@ -91,6 +91,60 @@ void RaidSunwellStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
 
     triggers.push_back(new TriggerNode("felmyst is about to land",
         { NextAction("felmyst drop threat", ACTION_EMERGENCY + 3) }));
+
+    // Eredar Twins
+    triggers.push_back(new TriggerNode("eredar twins should leave balcony",
+        { NextAction("eredar twins jump from balcony", ACTION_EMERGENCY + 1) }));
+
+    triggers.push_back(new TriggerNode("eredar twins hunter should misdirect",
+        { NextAction("eredar twins misdirect to tanks", ACTION_RAID + 2) }));
+
+    triggers.push_back(new TriggerNode("eredar twins sacrolash should be tanked",
+        { NextAction("eredar twins position sacrolash tanks", ACTION_RAID) }));
+
+    triggers.push_back(new TriggerNode("eredar twins alythess should be tanked",
+        { NextAction("eredar twins alythess tank move out of blaze", ACTION_RAID) }));
+
+    triggers.push_back(new TriggerNode("eredar twins ranged should stack on balcony",
+        { NextAction("eredar twins ranged stack at balcony edge", ACTION_RAID + 1) }));
+
+    triggers.push_back(new TriggerNode("eredar twins only alythess remains",
+        { NextAction("eredar twins stack behind alythess", ACTION_RAID + 4) }));
+
+    triggers.push_back(new TriggerNode("eredar twins alythess targets non-tank",
+        { NextAction("eredar twins step aside from stack", ACTION_EMERGENCY + 2) }));
+
+    triggers.push_back(new TriggerNode("eredar twins too many flame touched stacks",
+        { NextAction("eredar twins remove flame sear", ACTION_RAID + 3) }));
+
+    triggers.push_back(new TriggerNode("eredar twins should hold dps at start",
+        { NextAction("eredar twins start dps hold timer", ACTION_EMERGENCY + 8) }));
+
+    triggers.push_back(new TriggerNode("eredar twins should focus attacks",
+        { NextAction("eredar twins dps prioritize sacrolash", ACTION_RAID) }));
+
+    triggers.push_back(new TriggerNode("eredar twins should manage pet aggression",
+        { NextAction("eredar twins set pet stance", ACTION_RAID + 4) }));
+
+    triggers.push_back(new TriggerNode("eredar twins conflagration targeting rogue",
+        { NextAction("vanish", ACTION_EMERGENCY + 11) }));
+
+    triggers.push_back(new TriggerNode("eredar twins active conflagration target",
+        { NextAction(
+            "eredar twins conflagration target move from group", ACTION_EMERGENCY + 10) }));
+
+    triggers.push_back(new TriggerNode("eredar twins conflagration target is stunned",
+        { NextAction("eredar twins dispel conflagration target", ACTION_EMERGENCY + 11) }));
+
+    // Eredar Twins, beyond upstream
+    triggers.push_back(new TriggerNode("eredar twins alythess has pyrogenics",
+        { NextAction("eredar twins remove pyrogenics", ACTION_EMERGENCY) }));
+
+    triggers.push_back(new TriggerNode("eredar twins too many dark touched stacks",
+        { NextAction("eredar twins clear dark touched", ACTION_RAID + 3) }));
+
+    triggers.push_back(new TriggerNode("eredar twins should use pvp trinket",
+        { NextAction("eredar twins use pvp trinket", ACTION_EMERGENCY + 12) }));
 }
 
 void RaidSunwellStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
@@ -104,6 +158,12 @@ void RaidSunwellStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
     multipliers.push_back(new FelmystPrioritizeFogAvoidanceMultiplier(botAI));
     multipliers.push_back(new FelmystFocusAttacksOnCharmedPlayerMultiplier(botAI));
     multipliers.push_back(new FelmystDisableDotsOnAddsMultiplier(botAI));
+    multipliers.push_back(new EredarTwinsDelayDpsCooldownsMultiplier(botAI));
+    multipliers.push_back(new EredarTwinsDisableDefaultTargetingMultiplier(botAI));
+    multipliers.push_back(new EredarTwinsHoldDpsAtStartMultiplier(botAI));
+    multipliers.push_back(new EredarTwinsControlThreatMultiplier(botAI));
+    multipliers.push_back(new EredarTwinsControlMovementMultiplier(botAI));
+    multipliers.push_back(new EredarTwinsIsolateConflagrationMultiplier(botAI));
 }
 
 void RaidSunwellStrategy::AppendTargetExclusions(GuidSet& exclusions, TargetValueExclusionType /*type*/)

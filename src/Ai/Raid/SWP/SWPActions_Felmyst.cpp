@@ -40,6 +40,21 @@ bool SunwellResetEncounterStatesAction::Execute(Event /*event*/)
         reset = true;
     }
 
+    Action* alythessTankAction = context->GetAction("eredar twins alythess tank move out of blaze");
+    if (alythessTankAction &&
+        static_cast<EredarTwinsAlythessTankMoveOutOfBlazeAction*>(alythessTankAction)->
+            ResetAlythessTankStep())
+    {
+        reset = true;
+    }
+
+    Action* twinsPetAction = context->GetAction("eredar twins set pet stance");
+    if (twinsPetAction &&
+        static_cast<EredarTwinsSetPetStanceAction*>(twinsPetAction)->ResetPetStance())
+    {
+        reset = true;
+    }
+
     if (!IsMechanicTrackerBot(bot, SWP_MAP_ID))
         return reset;
 

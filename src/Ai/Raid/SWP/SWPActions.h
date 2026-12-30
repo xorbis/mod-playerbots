@@ -10,10 +10,12 @@
 #include "Action.h"
 #include "AttackAction.h"
 #include "EncounterHelpers.h"
+#include "GenericSpellActions.h"
 #include "MovementActions.h"
 #include "ObjectGuid.h"
 #include "Position.h"
 #include "SWPShared.h"
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -243,6 +245,140 @@ class FelmystDropThreatAction : public Action
 {
 public:
     FelmystDropThreatAction(PlayerbotAI* botAI) : Action(botAI, "felmyst drop threat") {}
+    bool Execute(Event event) override;
+};
+
+// Eredar Twins
+
+class EredarTwinsJumpFromBalconyAction : public MovementAction
+{
+public:
+    EredarTwinsJumpFromBalconyAction(PlayerbotAI* botAI)
+        : MovementAction(botAI, "eredar twins jump from balcony") {}
+    bool Execute(Event event) override;
+};
+
+class EredarTwinsMisdirectToTanksAction : public Action
+{
+public:
+    EredarTwinsMisdirectToTanksAction(PlayerbotAI* botAI)
+        : Action(botAI, "eredar twins misdirect to tanks") {}
+    bool Execute(Event event) override;
+};
+
+class EredarTwinsPositionSacrolashTanksAction : public AttackAction
+{
+public:
+    EredarTwinsPositionSacrolashTanksAction(PlayerbotAI* botAI)
+        : AttackAction(botAI, "eredar twins position sacrolash tanks") {}
+    bool Execute(Event event) override;
+};
+
+class EredarTwinsAlythessTankMoveOutOfBlazeAction : public AttackAction
+{
+public:
+    EredarTwinsAlythessTankMoveOutOfBlazeAction(PlayerbotAI* botAI)
+        : AttackAction(botAI, "eredar twins alythess tank move out of blaze") {}
+    bool Execute(Event event) override;
+    bool ResetAlythessTankStep()
+    {
+        return EncounterHelpers::ResetIfSet(_alythessTankStep);
+    }
+
+private:
+    std::optional<uint8> _alythessTankStep;
+};
+
+class EredarTwinsRangedStackAtBalconyEdgeAction : public MovementAction
+{
+public:
+    EredarTwinsRangedStackAtBalconyEdgeAction(PlayerbotAI* botAI)
+        : MovementAction(botAI, "eredar twins ranged stack at balcony edge") {}
+    bool Execute(Event event) override;
+    bool isUseful() override;
+};
+
+class EredarTwinsStackBehindAlythessAction : public MovementAction
+{
+public:
+    EredarTwinsStackBehindAlythessAction(PlayerbotAI* botAI)
+        : MovementAction(botAI, "eredar twins stack behind alythess") {}
+    bool Execute(Event event) override;
+};
+
+class EredarTwinsStepAsideFromStackAction : public MovementAction
+{
+public:
+    EredarTwinsStepAsideFromStackAction(PlayerbotAI* botAI)
+        : MovementAction(botAI, "eredar twins step aside from stack") {}
+    bool Execute(Event event) override;
+};
+
+class EredarTwinsStartDpsHoldTimerAction : public Action
+{
+public:
+    EredarTwinsStartDpsHoldTimerAction(PlayerbotAI* botAI)
+        : Action(botAI, "eredar twins start dps hold timer") {}
+    bool Execute(Event event) override;
+};
+
+class EredarTwinsDpsPrioritizeSacrolashAction : public AttackAction
+{
+public:
+    EredarTwinsDpsPrioritizeSacrolashAction(PlayerbotAI* botAI)
+        : AttackAction(botAI, "eredar twins dps prioritize sacrolash") {}
+    bool Execute(Event event) override;
+};
+
+class EredarTwinsSetPetStanceAction : public Action
+{
+public:
+    EredarTwinsSetPetStanceAction(PlayerbotAI* botAI)
+        : Action(botAI, "eredar twins set pet stance") {}
+    bool Execute(Event event) override;
+    bool ResetPetStance();
+
+private:
+    std::vector<EncounterHelpers::SavedMinionStance> _previousReactStates;
+};
+
+class EredarTwinsConflagrationTargetMoveFromGroupAction : public MovementAction
+{
+public:
+    EredarTwinsConflagrationTargetMoveFromGroupAction(PlayerbotAI* botAI)
+        : MovementAction(botAI, "eredar twins conflagration target move from group") {}
+    bool Execute(Event event) override;
+};
+
+class EredarTwinsDispelConflagrationTargetAction : public Action
+{
+public:
+    EredarTwinsDispelConflagrationTargetAction(PlayerbotAI* botAI)
+        : Action(botAI, "eredar twins dispel conflagration target") {}
+    bool Execute(Event event) override;
+};
+
+class EredarTwinsRemovePyrogenicsAction : public Action
+{
+public:
+    EredarTwinsRemovePyrogenicsAction(PlayerbotAI* botAI)
+        : Action(botAI, "eredar twins remove pyrogenics") {}
+    bool Execute(Event event) override;
+};
+
+class EredarTwinsClearDarkTouchedAction : public MovementAction
+{
+public:
+    EredarTwinsClearDarkTouchedAction(PlayerbotAI* botAI)
+        : MovementAction(botAI, "eredar twins clear dark touched") {}
+    bool Execute(Event event) override;
+};
+
+class EredarTwinsUsePvpTrinketAction : public UseTrinketAction
+{
+public:
+    EredarTwinsUsePvpTrinketAction(PlayerbotAI* botAI)
+        : UseTrinketAction(botAI) {}
     bool Execute(Event event) override;
 };
 

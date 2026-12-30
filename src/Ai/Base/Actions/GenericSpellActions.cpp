@@ -597,6 +597,10 @@ bool UseTrinketAction::UseTrinket(Item* item)
             if (!spellInfo || !spellInfo->IsPositive())
                 return false;
 
+            // XorWoW: the PvP trinket is kept for a loss of control
+            if (spellId == 42292 && !bot->HasUnitState(UNIT_STATE_CONTROLLED))
+                return false;
+
             bool applyAura = false;
             bool restoresMana = false;
             bool improvesManaEfficiency = false;

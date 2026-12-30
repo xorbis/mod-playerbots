@@ -13,6 +13,7 @@
 #include "Position.h"
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 class Action;
@@ -93,6 +94,9 @@ GuidVector const& GetInstanceObjectList(
 GuidVector FindCreatureGuidsAround(
     Player* bot, Position const& center, float radius, std::vector<uint32> const& entries,
     bool includeDead = false);
+// The same for GameObjects.
+GuidVector FindGameObjectGuidsAround(
+    Player* bot, Position const& center, float radius, std::vector<uint32> const& entries);
 
 // One step along the bot's path to a point, stopping short of it by stopDistance - 0.1 yd. The step
 // follows the path corner-by-corner, rather than aiming at the far end of it, so a bot can move
@@ -163,6 +167,9 @@ bool IsInSpellReach(Unit* caster, Unit* target, uint32 spellId);
 
 // Blink and Disengage can break formations, send bots into hazards, and pull adds.
 bool IsBlinkOrDisengage(Player* bot, Action* action);
+// Killing Spree is a strong cooldown but in some cases needs to be disabled, primarily when
+// specific melee positioning must be maintained.
+bool IsKillingSpree(Player* bot, Action* action);
 // Attacks and casts a dps hold covers: any AttackAction or CastSpellAction, except a non-tank's
 // heals.
 bool IsDpsHoldCandidate(Player* bot, Action* action);
@@ -188,6 +195,9 @@ float GetDpsHoldValue(Player* bot, Action* action);
 // In any case, a spell in flight still lands, a filling cast bar can't be stopped by an action, and
 // pets are not affected (CallBackPets would need to also be called).
 //
+// True if the bot's swing, auto shot, wand, or channel is aimed at the target. A channel on the
+// ground at enemies counts as aimed at any enemy.
+bool IsAttackingTarget(Player* bot, Unit* target);
 // Stops everything offensive: the bot's swing, queued swing ability (e.g., Heroic Strike), auto
 // shot or wand, and a channel aimed at any enemy. Unlike CastStop, it leaves non-offensive
 // channels running (heals, Evocation, Hymn of Hope), since a dps hold lets heals through.
@@ -250,6 +260,17 @@ bool CanUseMisdirection(Player* bot);
 // the tank should get. Every spec has Steady Shot, and it keeps the hunter's casts on that enemy,
 // whatever the hunter's current target. Auto Shot stays on the unit the hunter started shooting.
 bool MisdirectToTank(PlayerbotAI* botAI, Unit* enemy, Player* tank);
+
+// Sets the field if it has no value yet. Returns true if it was set.
+template <typename T, typename U>
+bool EmplaceIfUnset(std::optional<T>& field, U&& value)
+{
+    if (field)
+        return false;
+
+    field.emplace(std::forward<U>(value));
+    return true;
+}
 
 // Clears the field. Returns true if it had a value.
 template <typename T>

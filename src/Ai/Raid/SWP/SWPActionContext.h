@@ -63,6 +63,38 @@ public:
             &RaidSunwellActionContext::felmyst_protect_corroded_tank;
         creators["felmyst drop threat"] =
             &RaidSunwellActionContext::felmyst_drop_threat;
+        creators["eredar twins jump from balcony"] =
+            &RaidSunwellActionContext::eredar_twins_jump_from_balcony;
+        creators["eredar twins misdirect to tanks"] =
+            &RaidSunwellActionContext::eredar_twins_misdirect_to_tanks;
+        creators["eredar twins position sacrolash tanks"] =
+            &RaidSunwellActionContext::eredar_twins_position_sacrolash_tanks;
+        creators["eredar twins alythess tank move out of blaze"] =
+            &RaidSunwellActionContext::eredar_twins_alythess_tank_move_out_of_blaze;
+        creators["eredar twins ranged stack at balcony edge"] =
+            &RaidSunwellActionContext::eredar_twins_ranged_stack_at_balcony_edge;
+        creators["eredar twins stack behind alythess"] =
+            &RaidSunwellActionContext::eredar_twins_stack_behind_alythess;
+        creators["eredar twins step aside from stack"] =
+            &RaidSunwellActionContext::eredar_twins_step_aside_from_stack;
+        creators["eredar twins remove flame sear"] =
+            &RaidSunwellActionContext::eredar_twins_remove_flame_sear;
+        creators["eredar twins start dps hold timer"] =
+            &RaidSunwellActionContext::eredar_twins_start_dps_hold_timer;
+        creators["eredar twins dps prioritize sacrolash"] =
+            &RaidSunwellActionContext::eredar_twins_dps_prioritize_sacrolash;
+        creators["eredar twins set pet stance"] =
+            &RaidSunwellActionContext::eredar_twins_set_pet_stance;
+        creators["eredar twins conflagration target move from group"] =
+            &RaidSunwellActionContext::eredar_twins_conflagration_target_move_from_group;
+        creators["eredar twins dispel conflagration target"] =
+            &RaidSunwellActionContext::eredar_twins_dispel_conflagration_target;
+        creators["eredar twins remove pyrogenics"] =
+            &RaidSunwellActionContext::eredar_twins_remove_pyrogenics;
+        creators["eredar twins clear dark touched"] =
+            &RaidSunwellActionContext::eredar_twins_clear_dark_touched;
+        creators["eredar twins use pvp trinket"] =
+            &RaidSunwellActionContext::eredar_twins_use_pvp_trinket;
     }
 
 private:
@@ -166,6 +198,71 @@ private:
     static Action* felmyst_drop_threat(PlayerbotAI* botAI)
     {
         return new FelmystDropThreatAction(botAI);
+    }
+    static Action* eredar_twins_jump_from_balcony(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsJumpFromBalconyAction(botAI);
+    }
+    static Action* eredar_twins_misdirect_to_tanks(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsMisdirectToTanksAction(botAI);
+    }
+    static Action* eredar_twins_position_sacrolash_tanks(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsPositionSacrolashTanksAction(botAI);
+    }
+    static Action* eredar_twins_alythess_tank_move_out_of_blaze(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsAlythessTankMoveOutOfBlazeAction(botAI);
+    }
+    static Action* eredar_twins_ranged_stack_at_balcony_edge(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsRangedStackAtBalconyEdgeAction(botAI);
+    }
+    static Action* eredar_twins_stack_behind_alythess(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsStackBehindAlythessAction(botAI);
+    }
+    static Action* eredar_twins_step_aside_from_stack(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsStepAsideFromStackAction(botAI);
+    }
+    static Action* eredar_twins_remove_flame_sear(PlayerbotAI* botAI)
+    {
+        return new SunwellRemoveDebuffWithImmunityAction(
+            botAI, "eredar twins remove flame sear");
+    }
+    static Action* eredar_twins_start_dps_hold_timer(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsStartDpsHoldTimerAction(botAI);
+    }
+    static Action* eredar_twins_dps_prioritize_sacrolash(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsDpsPrioritizeSacrolashAction(botAI);
+    }
+    static Action* eredar_twins_set_pet_stance(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsSetPetStanceAction(botAI);
+    }
+    static Action* eredar_twins_conflagration_target_move_from_group(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsConflagrationTargetMoveFromGroupAction(botAI);
+    }
+    static Action* eredar_twins_dispel_conflagration_target(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsDispelConflagrationTargetAction(botAI);
+    }
+    static Action* eredar_twins_remove_pyrogenics(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsRemovePyrogenicsAction(botAI);
+    }
+    static Action* eredar_twins_clear_dark_touched(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsClearDarkTouchedAction(botAI);
+    }
+    static Action* eredar_twins_use_pvp_trinket(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsUsePvpTrinketAction(botAI);
     }
 };
 

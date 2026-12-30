@@ -299,4 +299,208 @@ protected:
     bool IsActiveInEncounter() override;
 };
 
+// Eredar Twins
+
+class EredarTwinsShouldLeaveBalconyTrigger : public SunwellEncounterTrigger
+{
+public:
+    EredarTwinsShouldLeaveBalconyTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "eredar twins should leave balcony", SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class EredarTwinsHunterShouldMisdirectTrigger : public SunwellEncounterTrigger
+{
+public:
+    EredarTwinsHunterShouldMisdirectTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "eredar twins hunter should misdirect",
+            SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class EredarTwinsSacrolashShouldBeTankedTrigger : public SunwellEncounterTrigger
+{
+public:
+    EredarTwinsSacrolashShouldBeTankedTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "eredar twins sacrolash should be tanked",
+            SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class EredarTwinsAlythessShouldBeTankedTrigger : public SunwellEncounterTrigger
+{
+public:
+    EredarTwinsAlythessShouldBeTankedTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "eredar twins alythess should be tanked",
+            SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class EredarTwinsRangedShouldStackOnBalconyTrigger : public SunwellEncounterTrigger
+{
+public:
+    EredarTwinsRangedShouldStackOnBalconyTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "eredar twins ranged should stack on balcony",
+            SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class EredarTwinsOnlyAlythessRemainsTrigger : public SunwellEncounterTrigger
+{
+public:
+    EredarTwinsOnlyAlythessRemainsTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "eredar twins only alythess remains",
+            SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class EredarTwinsAlythessTargetsNonTankTrigger : public SunwellEncounterTrigger
+{
+public:
+    EredarTwinsAlythessTargetsNonTankTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "eredar twins alythess targets non-tank",
+            SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class EredarTwinsTooManyFlameTouchedStacksTrigger : public SunwellEncounterTrigger
+{
+public:
+    EredarTwinsTooManyFlameTouchedStacksTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "eredar twins too many flame touched stacks",
+            SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class EredarTwinsShouldHoldDpsAtStartTrigger : public SunwellEncounterTrigger
+{
+public:
+    EredarTwinsShouldHoldDpsAtStartTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "eredar twins should hold dps at start",
+            SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class EredarTwinsShouldFocusAttacksTrigger : public SunwellEncounterTrigger
+{
+public:
+    EredarTwinsShouldFocusAttacksTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "eredar twins should focus attacks", SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class EredarTwinsShouldManagePetAggressionTrigger : public SunwellEncounterTrigger
+{
+public:
+    EredarTwinsShouldManagePetAggressionTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "eredar twins should manage pet aggression",
+            SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class EredarTwinsConflagrationTargetingRogueTrigger : public SunwellEncounterTrigger
+{
+public:
+    EredarTwinsConflagrationTargetingRogueTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "eredar twins conflagration targeting rogue",
+            SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class EredarTwinsActiveConflagrationTargetTrigger : public SunwellEncounterTrigger
+{
+public:
+    EredarTwinsActiveConflagrationTargetTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "eredar twins active conflagration target",
+            SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class EredarTwinsConflagrationTargetIsStunnedTrigger : public SunwellEncounterTrigger
+{
+public:
+    EredarTwinsConflagrationTargetIsStunnedTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "eredar twins conflagration target is stunned",
+            SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class EredarTwinsAlythessHasPyrogenicsTrigger : public SunwellEncounterTrigger
+{
+public:
+    EredarTwinsAlythessHasPyrogenicsTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "eredar twins alythess has pyrogenics",
+            SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class EredarTwinsTooManyDarkTouchedStacksTrigger : public SunwellEncounterTrigger
+{
+public:
+    EredarTwinsTooManyDarkTouchedStacksTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "eredar twins too many dark touched stacks",
+            SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class EredarTwinsShouldUsePvpTrinketTrigger : public SunwellEncounterTrigger
+{
+public:
+    EredarTwinsShouldUsePvpTrinketTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "eredar twins should use pvp trinket",
+            SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
 #endif

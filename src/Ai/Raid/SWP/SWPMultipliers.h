@@ -141,4 +141,75 @@ protected:
     float GetValueInEncounter(Action* action) override;
 };
 
+// Eredar Twins
+
+class EredarTwinsDelayDpsCooldownsMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    EredarTwinsDelayDpsCooldownsMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "eredar twins delay dps cooldowns",
+            SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
+class EredarTwinsDisableDefaultTargetingMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    EredarTwinsDisableDefaultTargetingMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "eredar twins disable default targeting",
+            SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
+class EredarTwinsHoldDpsAtStartMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    EredarTwinsHoldDpsAtStartMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "eredar twins hold dps at start", SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
+class EredarTwinsControlThreatMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    EredarTwinsControlThreatMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "eredar twins control threat", SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
+class EredarTwinsControlMovementMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    EredarTwinsControlMovementMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "eredar twins control movement", SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
+class EredarTwinsIsolateConflagrationMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    EredarTwinsIsolateConflagrationMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "eredar twins isolate conflagration",
+            SwpHelpers::SwpBosses::DATA_EREDAR_TWINS) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
 #endif

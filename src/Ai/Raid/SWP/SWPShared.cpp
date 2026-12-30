@@ -29,7 +29,15 @@ Unit* GetSwpBoss(Player* bot, SwpBosses boss)
     if (!IsBossInProgress(bot, SWP_MAP_ID, Id(boss)))
         return nullptr;
 
-    return boss == SwpBosses::DATA_FELMYST ? FindThreatTarget(bot, "felmyst") : nullptr;
+    switch (boss)
+    {
+        case SwpBosses::DATA_FELMYST:
+            return FindThreatTarget(bot, "felmyst");
+        case SwpBosses::DATA_EREDAR_TWINS:
+            return FindThreatTarget(bot, "grand warlock alythess");
+    }
+
+    return nullptr;
 }
 
 // Ice Block and Divine Shield stop a bot from contributing so should be cancelled; a Holy Paladin's
@@ -111,7 +119,7 @@ bool SwpResetInstance(uint32 instanceId)
     if (it == swpStates.end())
         return false;
 
-    bool const wasSet = it->second.felmyst.has_value();
+    bool const wasSet = it->second.felmyst.has_value() || it->second.eredarTwins.has_value();
     it->second = SwpInstanceState{};
     return wasSet;
 }

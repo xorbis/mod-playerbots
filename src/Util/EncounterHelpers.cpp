@@ -636,6 +636,47 @@ private:
 
 }
 
+namespace
+{
+
+class GameObjectEntriesAroundCheck
+{
+public:
+    GameObjectEntriesAroundCheck(
+        Position const& center, float radius, std::vector<uint32> const& entries)
+        : _center(center), _radius(radius), _entries(entries) {}
+
+    bool operator()(GameObject* gameObject) const
+    {
+        return std::find(_entries.begin(), _entries.end(), gameObject->GetEntry()) !=
+            _entries.end() && gameObject->GetExactDist2d(_center) <= _radius;
+    }
+
+private:
+    Position const& _center;
+    float const _radius;
+    std::vector<uint32> const& _entries;
+};
+
+} // end anonymous namespace
+
+GuidVector FindGameObjectGuidsAround(
+    Player* bot, Position const& center, float radius, std::vector<uint32> const& entries)
+{
+    std::list<GameObject*> gameObjects;
+    GameObjectEntriesAroundCheck check(center, radius, entries);
+    Acore::GameObjectListSearcher<GameObjectEntriesAroundCheck> searcher(bot, gameObjects, check);
+    Cell::VisitObjects(
+        center.GetPositionX(), center.GetPositionY(), bot->GetMap(), searcher, radius);
+
+    GuidVector guids;
+    guids.reserve(gameObjects.size());
+    for (GameObject* gameObject : gameObjects)
+        guids.push_back(gameObject->GetGUID());
+
+    return guids;
+}
+
 GuidVector FindCreatureGuidsAround(
     Player* bot, Position const& center, float radius, std::vector<uint32> const& entries,
     bool includeDead)
@@ -835,6 +876,11 @@ bool IsDpsHoldCandidate(Player* bot, Action* action)
     return PlayerbotAI::IsTank(bot) || !dynamic_cast<CastHealingSpellAction*>(action);
 }
 
+bool IsKillingSpree(Player* bot, Action* action)
+{
+    return bot->getClass() == CLASS_ROGUE && dynamic_cast<CastKillingSpreeAction*>(action);
+}
+
 float GetDpsHoldValue(Player* bot, Action* action)
 {
     if (bot->getClass() == CLASS_SHAMAN && dynamic_cast<CastTotemAction*>(action))
@@ -898,6 +944,15 @@ bool IsOffensiveChannel(Player* bot, Spell const* channel)
 }
 
 } // end anonymous namespace (Stopping Attacks and Offensive Channels)
+
+bool IsAttackingTarget(Player* bot, Unit* target)
+{
+    if (!target)
+        return false;
+
+    return bot->GetVictim() == target || IsAutoRepeatAimedAt(bot, target) ||
+        IsChannelAimedAt(bot, target);
+}
 
 bool StopAttackingAndChanneling(Player* bot)
 {

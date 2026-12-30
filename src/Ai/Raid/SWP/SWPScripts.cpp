@@ -140,6 +140,34 @@ void RequestInterruptForBotsWithFelmystEncapsulate(Creature* felmyst)
     }
 }
 
+// The Conflagration target moves away from the raid, and a bot that pulls aggro on Alythess steps
+// aside from its stack.
+void RequestInterruptForEredarTwinsAlythessTargets(Creature* alythess)
+{
+    if (!alythess)
+        return;
+
+    ObjectGuid const conflagrationTargetGuid =
+        GetEredarTwinsConflagrationTargetGuid(alythess, nullptr);
+    if (!conflagrationTargetGuid.IsEmpty())
+    {
+        Player* conflagrationTarget = ObjectAccessor::GetPlayer(*alythess, conflagrationTargetGuid);
+        if (PlayerbotAI* botAI = GetCastingSunwellBotAI(conflagrationTarget))
+            botAI->RequestSpellInterrupt();
+    }
+
+    Unit* victim = alythess->GetVictim();
+    Player* player = victim ? victim->ToPlayer() : nullptr;
+    PlayerbotAI* botAI = GetCastingSunwellBotAI(player);
+    if (!botAI || !IsHoldingAlythessAggro(player, alythess))
+        return;
+
+    Position const aside = GetEredarTwinsStepAsidePosition(
+        alythess, player->GetPositionZ() > EREDAR_TWINS_BALCONY_Z);
+    if (player->GetExactDist2d(aside) > EREDAR_TWINS_ARRIVAL_DISTANCE)
+        botAI->RequestSpellInterrupt();
+}
+
 } // end anonymous namespace
 
 class FelmystSpellListenerScript : public AllSpellScript
@@ -172,6 +200,26 @@ public:
     }
 };
 
+// Records a completed Conflagration cast, so its target stays clear of the group until the missile
+// lands.
+class EredarTwinsConflagrationSpellListenerScript : public AllSpellScript
+{
+public:
+    EredarTwinsConflagrationSpellListenerScript()
+        : AllSpellScript("EredarTwinsConflagrationSpellListenerScript") {}
+
+    void OnSpellCast(
+        Spell* spell, Unit* caster, SpellInfo const* spellInfo, bool /*skipCheck*/) override
+    {
+        if (!caster || spellInfo->Id != Id(SwpSpells::SPELL_CONFLAGRATION))
+            return;
+
+        Player* target = GetFirstPlayerSpellTarget(spell, caster);
+        if (FindFirstSunwellCombatBotInGroup(target))
+            RecordEredarTwinsConflagrationImpact(target);
+    }
+};
+
 class SunwellCreatureUpdateScript : public AllCreatureScript
 {
 public:
@@ -179,19 +227,28 @@ public:
 
     void OnAllCreatureUpdate(Creature* creature, uint32 /*diff*/) override
     {
-        if (!creature || creature->GetEntry() != Id(SwpNpcs::NPC_FELMYST) ||
-            !IsBossInProgress(creature, SWP_MAP_ID, Id(SwpBosses::DATA_FELMYST)))
-        {
+        if (!creature)
             return;
-        }
 
-        RequestInterruptForBotsNeedingFelmystMovement(creature);
-        RequestInterruptForBotsWithFelmystEncapsulate(creature);
+        if (creature->GetEntry() == Id(SwpNpcs::NPC_FELMYST))
+        {
+            if (IsBossInProgress(creature, SWP_MAP_ID, Id(SwpBosses::DATA_FELMYST)))
+            {
+                RequestInterruptForBotsNeedingFelmystMovement(creature);
+                RequestInterruptForBotsWithFelmystEncapsulate(creature);
+            }
+        }
+        else if (creature->GetEntry() == Id(SwpNpcs::NPC_GRAND_WARLOCK_ALYTHESS))
+        {
+            if (IsBossInProgress(creature, SWP_MAP_ID, Id(SwpBosses::DATA_EREDAR_TWINS)))
+                RequestInterruptForEredarTwinsAlythessTargets(creature);
+        }
     }
 };
 
 void AddSC_SunwellBotScripts()
 {
     new FelmystSpellListenerScript();
+    new EredarTwinsConflagrationSpellListenerScript();
     new SunwellCreatureUpdateScript();
 }

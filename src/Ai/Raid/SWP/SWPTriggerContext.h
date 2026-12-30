@@ -61,6 +61,40 @@ public:
             &RaidSunwellTriggerContext::felmyst_tank_is_corroded;
         creators["felmyst is about to land"] =
             &RaidSunwellTriggerContext::felmyst_is_about_to_land;
+        creators["eredar twins should leave balcony"] =
+            &RaidSunwellTriggerContext::eredar_twins_should_leave_balcony;
+        creators["eredar twins hunter should misdirect"] =
+            &RaidSunwellTriggerContext::eredar_twins_hunter_should_misdirect;
+        creators["eredar twins sacrolash should be tanked"] =
+            &RaidSunwellTriggerContext::eredar_twins_sacrolash_should_be_tanked;
+        creators["eredar twins alythess should be tanked"] =
+            &RaidSunwellTriggerContext::eredar_twins_alythess_should_be_tanked;
+        creators["eredar twins ranged should stack on balcony"] =
+            &RaidSunwellTriggerContext::eredar_twins_ranged_should_stack_on_balcony;
+        creators["eredar twins only alythess remains"] =
+            &RaidSunwellTriggerContext::eredar_twins_only_alythess_remains;
+        creators["eredar twins alythess targets non-tank"] =
+            &RaidSunwellTriggerContext::eredar_twins_alythess_targets_non_tank;
+        creators["eredar twins too many flame touched stacks"] =
+            &RaidSunwellTriggerContext::eredar_twins_too_many_flame_touched_stacks;
+        creators["eredar twins should hold dps at start"] =
+            &RaidSunwellTriggerContext::eredar_twins_should_hold_dps_at_start;
+        creators["eredar twins should focus attacks"] =
+            &RaidSunwellTriggerContext::eredar_twins_should_focus_attacks;
+        creators["eredar twins should manage pet aggression"] =
+            &RaidSunwellTriggerContext::eredar_twins_should_manage_pet_aggression;
+        creators["eredar twins conflagration targeting rogue"] =
+            &RaidSunwellTriggerContext::eredar_twins_conflagration_targeting_rogue;
+        creators["eredar twins active conflagration target"] =
+            &RaidSunwellTriggerContext::eredar_twins_active_conflagration_target;
+        creators["eredar twins conflagration target is stunned"] =
+            &RaidSunwellTriggerContext::eredar_twins_conflagration_target_is_stunned;
+        creators["eredar twins alythess has pyrogenics"] =
+            &RaidSunwellTriggerContext::eredar_twins_alythess_has_pyrogenics;
+        creators["eredar twins too many dark touched stacks"] =
+            &RaidSunwellTriggerContext::eredar_twins_too_many_dark_touched_stacks;
+        creators["eredar twins should use pvp trinket"] =
+            &RaidSunwellTriggerContext::eredar_twins_should_use_pvp_trinket;
     }
 
 private:
@@ -159,6 +193,74 @@ private:
     static Trigger* felmyst_is_about_to_land(PlayerbotAI* botAI)
     {
         return new FelmystIsAboutToLandTrigger(botAI);
+    }
+    static Trigger* eredar_twins_should_leave_balcony(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsShouldLeaveBalconyTrigger(botAI);
+    }
+    static Trigger* eredar_twins_hunter_should_misdirect(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsHunterShouldMisdirectTrigger(botAI);
+    }
+    static Trigger* eredar_twins_sacrolash_should_be_tanked(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsSacrolashShouldBeTankedTrigger(botAI);
+    }
+    static Trigger* eredar_twins_alythess_should_be_tanked(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsAlythessShouldBeTankedTrigger(botAI);
+    }
+    static Trigger* eredar_twins_ranged_should_stack_on_balcony(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsRangedShouldStackOnBalconyTrigger(botAI);
+    }
+    static Trigger* eredar_twins_only_alythess_remains(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsOnlyAlythessRemainsTrigger(botAI);
+    }
+    static Trigger* eredar_twins_alythess_targets_non_tank(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsAlythessTargetsNonTankTrigger(botAI);
+    }
+    static Trigger* eredar_twins_too_many_flame_touched_stacks(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsTooManyFlameTouchedStacksTrigger(botAI);
+    }
+    static Trigger* eredar_twins_should_hold_dps_at_start(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsShouldHoldDpsAtStartTrigger(botAI);
+    }
+    static Trigger* eredar_twins_should_focus_attacks(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsShouldFocusAttacksTrigger(botAI);
+    }
+    static Trigger* eredar_twins_should_manage_pet_aggression(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsShouldManagePetAggressionTrigger(botAI);
+    }
+    static Trigger* eredar_twins_conflagration_targeting_rogue(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsConflagrationTargetingRogueTrigger(botAI);
+    }
+    static Trigger* eredar_twins_active_conflagration_target(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsActiveConflagrationTargetTrigger(botAI);
+    }
+    static Trigger* eredar_twins_conflagration_target_is_stunned(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsConflagrationTargetIsStunnedTrigger(botAI);
+    }
+    static Trigger* eredar_twins_alythess_has_pyrogenics(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsAlythessHasPyrogenicsTrigger(botAI);
+    }
+    static Trigger* eredar_twins_too_many_dark_touched_stacks(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsTooManyDarkTouchedStacksTrigger(botAI);
+    }
+    static Trigger* eredar_twins_should_use_pvp_trinket(PlayerbotAI* botAI)
+    {
+        return new EredarTwinsShouldUsePvpTrinketTrigger(botAI);
     }
 };
 

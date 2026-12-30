@@ -11,14 +11,15 @@
 #include "EncounterHelpers.h"
 #include "Position.h"
 #include "SWPEncounter_Felmyst.h"
+#include "SWPEncounter_Twins.h"
 #include <optional>
 #include <type_traits>
 
 class Player;
 class Unit;
 
-// XorWoW: the Felmyst part of upstream's Sunwell strategy (#3111), with the shared pieces it needs. Kalecgos is our
-// own (SWPHelpers), the other bosses have no tactics here.
+// XorWoW: the Felmyst and Eredar Twins parts of upstream's Sunwell strategy (#3111), with the shared pieces they
+// need. Kalecgos is our own (SWPHelpers), the other bosses have no tactics here.
 namespace SwpHelpers
 {
 
@@ -28,10 +29,11 @@ constexpr uint32 Id(T value)
     return static_cast<uint32>(value);
 }
 
-// Boss ids from sunwell_plateau.h
+// Boss ids from sunwell_plateau.h; from the twins on, one higher than upstream's core has them
 enum class SwpBosses : uint32
 {
-    DATA_FELMYST = 2,
+    DATA_FELMYST      = 2,
+    DATA_EREDAR_TWINS = 4,
 };
 
 enum class SwpSpells : uint32
@@ -43,6 +45,22 @@ enum class SwpSpells : uint32
     SPELL_FOG_OF_CORRUPTION_CHARM = 45717,
     SPELL_GAS_NOVA                = 45855,
     SPELL_CORROSION               = 45866,
+
+    // Eredar Twins
+    SPELL_PYROGENICS              = 45230,
+    SPELL_SHADOWFURY              = 45270, // Shadow Image; the stun is magic and dispellable
+    SPELL_CONFLAGRATION           = 45342,
+    SPELL_DARK_TOUCHED            = 45347,
+    SPELL_FLAME_TOUCHED           = 45348,
+    SPELL_EMPOWER                 = 45366,
+    SPELL_FLAME_SEAR              = 46771,
+
+    SPELL_PURGE_RANK_1            = 370,
+    SPELL_DISPEL_MAGIC_RANK_1     = 527,
+    SPELL_CLEANSE                 = 4987,
+    SPELL_TRANQUILIZING_SHOT      = 19801,
+    SPELL_SPELLSTEAL              = 30449,
+    SPELL_PVP_TRINKET             = 42292,
 
     SPELL_MASS_DISPEL             = 32375,
     SPELL_VANISH_RANK_1           = 1856, // All ranks share one category cooldown
@@ -66,10 +84,17 @@ enum class SwpNpcs : uint32
     NPC_DEMONIC_VAPOR_TRAIL  = 25267,
     NPC_UNYIELDING_DEAD      = 25268,
 
+    NPC_GRAND_WARLOCK_ALYTHESS = 25166,
+
     // Player pets
     NPC_IMP                  = 416,
     NPC_WATER_ELEMENTAL      = 510,
     NPC_WATER_ELEMENTAL_PERM = 37994,
+};
+
+enum class SwpObjects : uint32
+{
+    GO_BLAZE = 187366,
 };
 
 inline constexpr uint32 SWP_MAP_ID = 580;
@@ -100,6 +125,8 @@ struct SwpInstanceState
 {
     std::optional<FelmystEncounterState> felmyst;
     EncounterHelpers::InstanceObjectList felmystDemonicVapors;
+    std::optional<EredarTwinsEncounterState> eredarTwins;
+    EncounterHelpers::InstanceObjectList eredarTwinsBlazes;
 };
 
 SwpInstanceState& SwpState(uint32 instanceId);
