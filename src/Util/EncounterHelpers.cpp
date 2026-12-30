@@ -1050,6 +1050,40 @@ bool SelectTarget(PlayerbotAI* botAI, Unit* target)
 
 // Commanding Pets
 
+bool CommandPetAttack(Creature* pet, Unit* target)
+{
+    if (!pet || !pet->IsAlive() || !target)
+        return false;
+
+    if (Unit* owner = pet->GetCharmerOrOwner(); owner && !owner->IsValidAttackTarget(target))
+        return false;
+
+    if (!pet->IsCharmed() && !pet->CanCreatureAttack(target))
+        return false;
+
+    CharmInfo* charmInfo = pet->GetCharmInfo();
+    if (pet->GetVictim() == target && (!charmInfo || charmInfo->IsCommandAttack()))
+        return false;
+
+    pet->ClearUnitState(UNIT_STATE_FOLLOW);
+    pet->AttackStop();
+    if (charmInfo)
+    {
+        charmInfo->SetIsCommandAttack(true);
+        charmInfo->SetIsAtStay(false);
+        charmInfo->SetIsFollowing(false);
+        charmInfo->SetIsCommandFollow(false);
+        charmInfo->SetIsReturning(false);
+    }
+
+    if (pet->IsAIEnabled)
+        pet->AI()->AttackStart(target);
+    else
+        pet->Attack(target, true);
+
+    return true;
+}
+
 bool IsControllableMinion(Unit* unit)
 {
     Creature* creature = unit ? unit->ToCreature() : nullptr;

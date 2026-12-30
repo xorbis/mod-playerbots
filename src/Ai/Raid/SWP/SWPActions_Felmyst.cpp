@@ -14,7 +14,7 @@
 using namespace SwpHelpers;
 using namespace EncounterHelpers;
 
-// Upstream's reset, without the other bosses
+// Upstream's reset, without the bosses that have no tactics here
 bool SunwellResetEncounterStatesAction::Execute(Event /*event*/)
 {
     bool reset = false;
@@ -52,6 +52,28 @@ bool SunwellResetEncounterStatesAction::Execute(Event /*event*/)
     if (twinsPetAction &&
         static_cast<EredarTwinsSetPetStanceAction*>(twinsPetAction)->ResetPetStance())
     {
+        reset = true;
+    }
+
+    Action* muruRangedAction = context->GetAction("m'uru position ranged by phase");
+    if (muruRangedAction && static_cast<MuruPositionRangedByPhaseAction*>(muruRangedAction)->
+            ResetEntropiusRangedPositionReached())
+    {
+        reset = true;
+    }
+
+    Action* muruPetAction = context->GetAction("m'uru set pet stance");
+    if (muruPetAction && static_cast<MuruSetPetStanceAction*>(muruPetAction)->ResetPetStance())
+        reset = true;
+
+    // A bot that was controlling a dragon when Kil'jaeden died stays rooted, and Fire Bloom keeps
+    // burning everyone within 10 yd of its bearer.
+    if (ReleaseStaleRootFlag(bot))
+        reset = true;
+
+    if (HasKiljaedenFireBloomNearSunwell(bot))
+    {
+        bot->RemoveAura(Id(SwpSpells::SPELL_FIRE_BLOOM));
         reset = true;
     }
 

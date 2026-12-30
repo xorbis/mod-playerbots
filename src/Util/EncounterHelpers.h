@@ -223,6 +223,10 @@ bool SelectTarget(PlayerbotAI* botAI, Unit* target);
 // not change a pet's stance, so a pet called back this way will attack again. To keep pets out of a
 // fight, use SetMinionStancesForHold, which also calls this.
 void CallBackPets(Player* bot);
+// The pet Attack command a player gives (PetHandler.cpp, COMMAND_ATTACK), for a pet, guardian, or
+// charmed creature. A cast in progress is not stopped, but unlike for players, CastStop can be
+// called from an action to interrupt a pet's pending cast. Returns true if a command was issued.
+bool CommandPetAttack(Creature* pet, Unit* target);
 // A pet or guardian set passive by a hold, and the stance to give back. A pet comes back with a
 // new GUID after it dies or is dismissed, so it is found by its pet number; a guardian has none
 // (0) and is found by GUID.

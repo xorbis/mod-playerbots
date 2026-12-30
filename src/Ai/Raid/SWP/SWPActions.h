@@ -382,4 +382,403 @@ public:
     bool Execute(Event event) override;
 };
 
+// M'uru
+
+class MuruMisdirectEnemyToTankAction : public Action
+{
+public:
+    MuruMisdirectEnemyToTankAction(PlayerbotAI* botAI)
+        : Action(botAI, "m'uru misdirect enemy to tank") {}
+    bool Execute(Event event) override;
+};
+
+class MuruMainTankPickUpEntropiusAction : public AttackAction
+{
+public:
+    MuruMainTankPickUpEntropiusAction(PlayerbotAI* botAI)
+        : AttackAction(botAI, "m'uru main tank pick up entropius") {}
+    bool Execute(Event event) override;
+};
+
+class MuruTankStopAttackingMuruAction : public Action
+{
+public:
+    MuruTankStopAttackingMuruAction(PlayerbotAI* botAI)
+        : Action(botAI, "m'uru tank stop attacking m'uru") {}
+    bool Execute(Event event) override;
+};
+
+class MuruTankSelectMuruAction : public Action
+{
+public:
+    MuruTankSelectMuruAction(PlayerbotAI* botAI) : Action(botAI, "m'uru tank select m'uru") {}
+    bool Execute(Event event) override;
+};
+
+class MuruPositionRangedByPhaseAction : public MovementAction
+{
+public:
+    MuruPositionRangedByPhaseAction(PlayerbotAI* botAI)
+        : MovementAction(botAI, "m'uru position ranged by phase") {}
+    bool Execute(Event event) override;
+    bool ResetEntropiusRangedPositionReached()
+    {
+        if (!_entropiusRangedPositionReached)
+            return false;
+        _entropiusRangedPositionReached = false;
+        return true;
+    }
+
+private:
+    bool _entropiusRangedPositionReached = false;
+    bool TryGetEntropiusInitialRangedPosition(Position& position);
+    bool StepToPosition(Position const& position);
+};
+
+class MuruStartEntropiusDpsHoldTimerAction : public Action
+{
+public:
+    MuruStartEntropiusDpsHoldTimerAction(PlayerbotAI* botAI)
+        : Action(botAI, "m'uru start entropius dps hold timer") {}
+    bool Execute(Event event) override;
+};
+
+class MuruAssignDpsPriorityAction : public AttackAction
+{
+public:
+    MuruAssignDpsPriorityAction(PlayerbotAI* botAI)
+        : AttackAction(botAI, "m'uru assign dps priority") {}
+    bool Execute(Event event) override;
+
+private:
+    Unit* ResolveMuruDpsTarget(Unit* currentTarget);
+};
+
+class MuruTanksMoveSentinelToSafePositionAction : public AttackAction
+{
+public:
+    MuruTanksMoveSentinelToSafePositionAction(PlayerbotAI* botAI)
+        : AttackAction(botAI, "m'uru tanks move sentinel to safe position") {}
+    bool Execute(Event event) override;
+};
+
+class MuruSecondAssistTankGuardRangedAction : public MovementAction
+{
+public:
+    MuruSecondAssistTankGuardRangedAction(PlayerbotAI* botAI)
+        : MovementAction(botAI, "m'uru second assist tank guard ranged") {}
+    bool Execute(Event event) override;
+    bool isUseful() override;
+};
+
+class MuruKillDarkFiendsWithDispelAction : public Action
+{
+public:
+    MuruKillDarkFiendsWithDispelAction(PlayerbotAI* botAI)
+        : Action(botAI, "m'uru kill dark fiends with dispel") {}
+    bool Execute(Event event) override;
+};
+
+class MuruMeleeFleeTheDarknessAction : public MovementAction
+{
+public:
+    MuruMeleeFleeTheDarknessAction(PlayerbotAI* botAI)
+        : MovementAction(botAI, "m'uru melee flee the darkness") {}
+    bool Execute(Event event) override;
+
+private:
+    bool StepToPosition(Position const& position);
+};
+
+class MuruCastStunOnBerserkerAction : public Action
+{
+public:
+    MuruCastStunOnBerserkerAction(PlayerbotAI* botAI)
+        : Action(botAI, "m'uru cast stun on berserker") {}
+    bool Execute(Event event) override;
+};
+
+class MuruDisarmBerserkerAction : public Action
+{
+public:
+    MuruDisarmBerserkerAction(PlayerbotAI* botAI)
+        : Action(botAI, "m'uru disarm berserker") {}
+    bool Execute(Event event) override;
+};
+
+class MuruInterruptFelFireballAction : public Action
+{
+public:
+    MuruInterruptFelFireballAction(PlayerbotAI* botAI)
+        : Action(botAI, "m'uru interrupt fel fireball") {}
+    bool Execute(Event event) override;
+
+private:
+    uint32 GetReadySpellLock(Creature* pet, Unit* furyMage);
+    bool CastWarriorInterrupt(Unit* furyMage);
+};
+
+class MuruCastSpellstealOnSpellFuryAction : public Action
+{
+public:
+    MuruCastSpellstealOnSpellFuryAction(PlayerbotAI* botAI)
+        : Action(botAI, "m'uru cast spellsteal on spell fury") {}
+    bool Execute(Event event) override;
+};
+
+class MuruWarlockEnslaveVoidSpawnAction : public Action
+{
+public:
+    MuruWarlockEnslaveVoidSpawnAction(PlayerbotAI* botAI)
+        : Action(botAI, "m'uru warlock enslave void spawn") {}
+    bool Execute(Event event) override;
+};
+
+class MuruVoidSpawnCastShadowBoltVolleyAction : public Action
+{
+public:
+    MuruVoidSpawnCastShadowBoltVolleyAction(PlayerbotAI* botAI)
+        : Action(botAI, "m'uru void spawn cast shadow bolt volley") {}
+    bool Execute(Event event) override;
+
+private:
+    Unit* GetVoidSpawnVolleyPriorityTarget(Unit* voidSpawn, Unit* muru);
+    bool CallOffFromDarknessTarget(Unit* voidSpawn, Unit* muru);
+};
+
+class MuruMoveClearOfVoidZonesAndFiendsAction : public MovementAction
+{
+public:
+    MuruMoveClearOfVoidZonesAndFiendsAction(PlayerbotAI* botAI)
+        : MovementAction(botAI, "m'uru move clear of void zones and fiends") {}
+    bool Execute(Event event) override;
+};
+
+class MuruEscapeTheSingularityAction : public MovementAction
+{
+public:
+    MuruEscapeTheSingularityAction(PlayerbotAI* botAI)
+        : MovementAction(botAI, "m'uru escape the singularity") {}
+    bool Execute(Event event) override;
+};
+
+class MuruSetPetStanceAction : public Action
+{
+public:
+    MuruSetPetStanceAction(PlayerbotAI* botAI)
+        : Action(botAI, "m'uru set pet stance") {}
+    bool Execute(Event event) override;
+    bool ResetPetStance();
+
+private:
+    std::vector<EncounterHelpers::SavedMinionStance> _previousReactStates;
+};
+
+class MuruCommandPetTargetAction : public Action
+{
+public:
+    MuruCommandPetTargetAction(PlayerbotAI* botAI)
+        : Action(botAI, "m'uru command pet target") {}
+    bool Execute(Event event) override;
+};
+
+class MuruTankBringBerserkerToBossAction : public MovementAction
+{
+public:
+    MuruTankBringBerserkerToBossAction(PlayerbotAI* botAI)
+        : MovementAction(botAI, "m'uru tank bring berserker to m'uru") {}
+    bool Execute(Event event) override;
+};
+
+class MuruCounterVoidBlastAction : public Action
+{
+public:
+    MuruCounterVoidBlastAction(PlayerbotAI* botAI)
+        : Action(botAI, "m'uru counter void blast") {}
+    bool Execute(Event event) override;
+};
+
+// Kil'jaeden
+
+class KiljaedenAnnounceDragonOrbUserAction : public Action
+{
+public:
+    KiljaedenAnnounceDragonOrbUserAction(PlayerbotAI* botAI)
+        : Action(botAI, "kil'jaeden announce dragon orb user") {}
+    bool Execute(Event event) override;
+};
+
+class KiljaedenControlHandsOfTheDeceiverAction : public Action
+{
+public:
+    KiljaedenControlHandsOfTheDeceiverAction(PlayerbotAI* botAI)
+        : Action(botAI, "kil'jaeden control hands of the deceiver") {}
+    bool Execute(Event event) override;
+
+private:
+    bool IsStunDiminished(Unit* hand);
+    bool CastStunOnHand(Unit* hand);
+    bool CastSilenceOnHand(Unit* hand);
+    bool CastOnHand(Unit* hand, uint32 spellId);
+};
+
+class KiljaedenMarkHandOfTheDeceiverAction : public Action
+{
+public:
+    KiljaedenMarkHandOfTheDeceiverAction(PlayerbotAI* botAI)
+        : Action(botAI, "kil'jaeden mark hand of the deceiver") {}
+    bool Execute(Event event) override;
+    bool isUseful() override;
+};
+
+class KiljaedenMoveHolyPaladinIntoStunRangeAction : public MovementAction
+{
+public:
+    KiljaedenMoveHolyPaladinIntoStunRangeAction(PlayerbotAI* botAI)
+        : MovementAction(botAI, "kil'jaeden move holy paladin into stun range") {}
+    bool Execute(Event event) override;
+    bool isUseful() override;
+};
+
+class KiljaedenTankAssignedHandAction : public AttackAction
+{
+public:
+    KiljaedenTankAssignedHandAction(PlayerbotAI* botAI)
+        : AttackAction(botAI, "kil'jaeden tank assigned hand") {}
+    bool Execute(Event event) override;
+};
+
+class KiljaedenMisdirectHandToTankAction : public Action
+{
+public:
+    KiljaedenMisdirectHandToTankAction(PlayerbotAI* botAI)
+        : Action(botAI, "kil'jaeden misdirect hand to tank") {}
+    bool Execute(Event event) override;
+};
+
+class KiljaedenStartDpsHoldTimerAction : public Action
+{
+public:
+    KiljaedenStartDpsHoldTimerAction(PlayerbotAI* botAI)
+        : Action(botAI, "kil'jaeden start dps hold timer") {}
+    bool Execute(Event event) override;
+};
+
+class KiljaedenSelectTargetForHoldAction : public Action
+{
+public:
+    KiljaedenSelectTargetForHoldAction(PlayerbotAI* botAI)
+        : Action(botAI, "kil'jaeden select target for hold") {}
+    bool Execute(Event event) override;
+    bool isUseful() override;
+};
+
+class KiljaedenPickUpSinisterReflectionAction : public AttackAction
+{
+public:
+    KiljaedenPickUpSinisterReflectionAction(PlayerbotAI* botAI)
+        : AttackAction(botAI, "kil'jaeden pick up sinister reflection") {}
+    bool Execute(Event event) override;
+    bool isUseful() override;
+};
+
+class KiljaedenPositionAndMoveTanksAction : public MovementAction
+{
+public:
+    KiljaedenPositionAndMoveTanksAction(PlayerbotAI* botAI)
+        : MovementAction(botAI, "kil'jaeden position and move tanks") {}
+    bool Execute(Event event) override;
+
+private:
+    bool MoveAroundKiljaedenToReflection();
+    bool StepToPosition(Position const& position, float arrivalDist);
+};
+
+class KiljaedenPositionMeleeAndAvoidArmageddonsAction : public MovementAction
+{
+public:
+    KiljaedenPositionMeleeAndAvoidArmageddonsAction(PlayerbotAI* botAI)
+        : MovementAction(botAI, "kil'jaeden position melee and avoid armageddons") {}
+    bool Execute(Event event) override;
+
+private:
+    bool TryGetMeleePosition(Position& position);
+    bool TryAdjustMeleeForArmageddon(Position& position);
+};
+
+class KiljaedenPositionRangedAndAvoidArmageddonsAction : public MovementAction
+{
+public:
+    KiljaedenPositionRangedAndAvoidArmageddonsAction(PlayerbotAI* botAI)
+        : MovementAction(botAI, "kil'jaeden position ranged and avoid armageddons") {}
+    bool Execute(Event event) override;
+
+private:
+    bool TryGetRangedPosition(Position& position);
+    bool TryAdjustRangedForArmageddon(Position& position);
+};
+
+class KiljaedenStackForShieldOfTheBlueAction : public MovementAction
+{
+public:
+    KiljaedenStackForShieldOfTheBlueAction(PlayerbotAI* botAI)
+        : MovementAction(botAI, "kil'jaeden stack for shield of the blue") {}
+    bool Execute(Event event) override;
+};
+
+class KiljaedenUseDragonOrbAction : public MovementAction
+{
+public:
+    KiljaedenUseDragonOrbAction(PlayerbotAI* botAI)
+        : MovementAction(botAI, "kil'jaeden use dragon orb") {}
+    bool Execute(Event event) override;
+};
+
+class KiljaedenDragonBuffAndProtectRaidAction : public Action
+{
+public:
+    KiljaedenDragonBuffAndProtectRaidAction(PlayerbotAI* botAI)
+        : Action(botAI, "kil'jaeden dragon buff and protect raid") {}
+    bool Execute(Event event) override;
+
+private:
+    bool ExecuteDuringDarknessOfAThousandSouls(Unit* kiljaeden, Unit* dragon);
+    bool ExecuteOutsideDarknessOfAThousandSouls(Unit* dragon);
+    bool IsInBreathBand(float distance, float standoff);
+    void MoveToBreathStandoff(
+        Unit* dragon, Position const& target, float distanceToTarget, float standoff);
+};
+
+class KiljaedenReleaseStaleRootAction : public Action
+{
+public:
+    KiljaedenReleaseStaleRootAction(PlayerbotAI* botAI)
+        : Action(botAI, "kil'jaeden release stale root") {}
+    bool Execute(Event event) override;
+};
+
+class KiljaedenSeparateHandAction : public MovementAction
+{
+public:
+    KiljaedenSeparateHandAction(PlayerbotAI* botAI)
+        : MovementAction(botAI, "kil'jaeden separate hand") {}
+    bool Execute(Event event) override;
+};
+
+class KiljaedenAttackPriorityTargetAction : public AttackAction
+{
+public:
+    KiljaedenAttackPriorityTargetAction(PlayerbotAI* botAI)
+        : AttackAction(botAI, "kil'jaeden attack priority target") {}
+    bool Execute(Event event) override;
+};
+
+class KiljaedenRemoveFireBloomAction : public Action
+{
+public:
+    KiljaedenRemoveFireBloomAction(PlayerbotAI* botAI)
+        : Action(botAI, "kil'jaeden remove fire bloom") {}
+    bool Execute(Event event) override;
+};
+
 #endif

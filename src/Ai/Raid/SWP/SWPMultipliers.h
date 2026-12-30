@@ -212,4 +212,189 @@ protected:
     float GetValueInEncounter(Action* action) override;
 };
 
+// M'uru
+
+class MuruDelayDpsCooldownsMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    MuruDelayDpsCooldownsMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "m'uru delay dps cooldowns",
+            SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
+class MuruDisableDefaultTargetingMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    MuruDisableDefaultTargetingMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "m'uru disable default targeting", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
+class MuruControlMovementMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    MuruControlMovementMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "m'uru control movement", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
+class MuruHoldDpsOnEntropiusMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    MuruHoldDpsOnEntropiusMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "m'uru hold dps on entropius", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
+class MuruHoldDpsOnMuruMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    MuruHoldDpsOnMuruMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "m'uru hold dps on m'uru", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
+class MuruLetMagesStealSpellFuryMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    MuruLetMagesStealSpellFuryMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "m'uru let mages steal spell fury", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
+class MuruHoldCombatThroughTransitionMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    MuruHoldCombatThroughTransitionMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "m'uru hold combat through transition", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
+// Kil'jaeden
+
+class KiljaedenSingleTargetHandsMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    KiljaedenSingleTargetHandsMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "kil'jaeden single target hands", SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
+class KiljaedenHandsControlThreatMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    KiljaedenHandsControlThreatMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "kil'jaeden hands control threat", SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
+class KiljaedenDisableMainTankAssistMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    KiljaedenDisableMainTankAssistMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "kil'jaeden disable main tank assist", SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
+class KiljaedenHoldDpsAtStartMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    KiljaedenHoldDpsAtStartMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "kil'jaeden hold dps at start", SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
+class KiljaedenControlMovementMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    KiljaedenControlMovementMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "kil'jaeden control movement", SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+
+private:
+    bool IsReachTargetHeld(Action* action);
+};
+
+class KiljaedenPrioritizeDarknessProtectionMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    KiljaedenPrioritizeDarknessProtectionMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "kil'jaeden prioritize darkness protection",
+            SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
+class KiljaedenControlDragonMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    KiljaedenControlDragonMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "kil'jaeden control dragon", SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
+class KiljaedenManageCooldownsMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    KiljaedenManageCooldownsMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "kil'jaeden manage cooldowns", SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
+class KiljaedenKeepPriorityTargetMultiplier : public SunwellEncounterMultiplier
+{
+public:
+    KiljaedenKeepPriorityTargetMultiplier(PlayerbotAI* botAI)
+        : SunwellEncounterMultiplier(
+            botAI, "kil'jaeden keep priority target", SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    float GetValueInEncounter(Action* action) override;
+};
+
 #endif

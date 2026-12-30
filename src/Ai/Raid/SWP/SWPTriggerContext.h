@@ -95,6 +95,88 @@ public:
             &RaidSunwellTriggerContext::eredar_twins_too_many_dark_touched_stacks;
         creators["eredar twins should use pvp trinket"] =
             &RaidSunwellTriggerContext::eredar_twins_should_use_pvp_trinket;
+        creators["m'uru hunter should misdirect"] =
+            &RaidSunwellTriggerContext::muru_hunter_should_misdirect;
+        creators["m'uru entropius should be tanked"] =
+            &RaidSunwellTriggerContext::muru_entropius_should_be_tanked;
+        creators["m'uru tank is attacking held m'uru"] =
+            &RaidSunwellTriggerContext::muru_tank_is_attacking_held_muru;
+        creators["m'uru tank has nothing to tank while m'uru is held"] =
+            &RaidSunwellTriggerContext::muru_tank_has_nothing_to_tank_while_muru_is_held;
+        creators["m'uru ranged should stack or spread"] =
+            &RaidSunwellTriggerContext::muru_ranged_should_stack_or_spread;
+        creators["m'uru should hold dps on entropius"] =
+            &RaidSunwellTriggerContext::muru_should_hold_dps_on_entropius;
+        creators["m'uru should assign dps priority"] =
+            &RaidSunwellTriggerContext::muru_should_assign_dps_priority;
+        creators["m'uru void sentinel should be tanked"] =
+            &RaidSunwellTriggerContext::muru_void_sentinel_should_be_tanked;
+        creators["m'uru entrance should be guarded"] =
+            &RaidSunwellTriggerContext::muru_entrance_should_be_guarded;
+        creators["m'uru dark fiends spawned"] =
+            &RaidSunwellTriggerContext::muru_dark_fiends_spawned;
+        creators["m'uru darkness is active"] =
+            &RaidSunwellTriggerContext::muru_darkness_is_active;
+        creators["m'uru berserker has flurry"] =
+            &RaidSunwellTriggerContext::muru_berserker_has_flurry;
+        creators["m'uru berserker can be disarmed"] =
+            &RaidSunwellTriggerContext::muru_berserker_can_be_disarmed;
+        creators["m'uru fury mage casting fel fireball"] =
+            &RaidSunwellTriggerContext::muru_fury_mage_casting_fel_fireball;
+        creators["m'uru fury mage has spell fury"] =
+            &RaidSunwellTriggerContext::muru_fury_mage_has_spell_fury;
+        creators["m'uru void spawn available for enslave"] =
+            &RaidSunwellTriggerContext::muru_void_spawn_available_for_enslave;
+        creators["m'uru warlock has enslaved void spawn"] =
+            &RaidSunwellTriggerContext::muru_warlock_has_enslaved_void_spawn;
+        creators["m'uru void zone is near"] =
+            &RaidSunwellTriggerContext::muru_void_zone_is_near;
+        creators["m'uru dark fiend is near"] =
+            &RaidSunwellTriggerContext::muru_dark_fiend_is_near;
+        creators["m'uru the singularity is near"] =
+            &RaidSunwellTriggerContext::muru_the_singularity_is_near;
+        creators["m'uru should manage pet aggression"] =
+            &RaidSunwellTriggerContext::muru_should_manage_pet_aggression;
+        creators["m'uru pet should switch target"] =
+            &RaidSunwellTriggerContext::muru_pet_should_switch_target;
+        creators["m'uru tank has berserker for m'uru"] =
+            &RaidSunwellTriggerContext::muru_tank_has_berserker_for_muru;
+        creators["m'uru void sentinel casting void blast"] =
+            &RaidSunwellTriggerContext::muru_void_sentinel_casting_void_blast;
+        creators["kil'jaeden hands of the deceiver are active"] =
+            &RaidSunwellTriggerContext::kiljaeden_hands_of_the_deceiver_are_active;
+        creators["kil'jaeden hands should be tanked separately"] =
+            &RaidSunwellTriggerContext::kiljaeden_hands_should_be_tanked_separately;
+        creators["kil'jaeden hunter should misdirect"] =
+            &RaidSunwellTriggerContext::kiljaeden_hunter_should_misdirect;
+        creators["kil'jaeden should hold dps at start"] =
+            &RaidSunwellTriggerContext::kiljaeden_should_hold_dps_at_start;
+        creators["kil'jaeden dps hold is active"] =
+            &RaidSunwellTriggerContext::kiljaeden_dps_hold_is_active;
+        creators["kil'jaeden should be tanked"] =
+            &RaidSunwellTriggerContext::kiljaeden_should_be_tanked;
+        creators["kil'jaeden melee should split into two groups"] =
+            &RaidSunwellTriggerContext::kiljaeden_melee_should_split_into_two_groups;
+        creators["kil'jaeden ranged should keep formation"] =
+            &RaidSunwellTriggerContext::kiljaeden_ranged_should_keep_formation;
+        creators["kil'jaeden fire bloom on immunity class"] =
+            &RaidSunwellTriggerContext::kiljaeden_fire_bloom_on_immunity_class;
+        creators["kil'jaeden casting darkness of a thousand souls"] =
+            &RaidSunwellTriggerContext::kiljaeden_casting_darkness_of_a_thousand_souls;
+        creators["kil'jaeden dragon orb is active"] =
+            &RaidSunwellTriggerContext::kiljaeden_dragon_orb_is_active;
+        creators["kil'jaeden bot controls dragon"] =
+            &RaidSunwellTriggerContext::kiljaeden_bot_controls_dragon;
+        creators["kil'jaeden stale root after dragon"] =
+            &RaidSunwellTriggerContext::kiljaeden_stale_root_after_dragon;
+        creators["kil'jaeden should announce dragon orb user"] =
+            &RaidSunwellTriggerContext::kiljaeden_should_announce_dragon_orb_user;
+        creators["kil'jaeden hands should be separated"] =
+            &RaidSunwellTriggerContext::kiljaeden_hands_should_be_separated;
+        creators["kil'jaeden ranged has priority target"] =
+            &RaidSunwellTriggerContext::kiljaeden_ranged_has_priority_target;
+        creators["kil'jaeden immunity to cancel"] =
+            &RaidSunwellTriggerContext::kiljaeden_immunity_to_cancel;
     }
 
 private:
@@ -261,6 +343,170 @@ private:
     static Trigger* eredar_twins_should_use_pvp_trinket(PlayerbotAI* botAI)
     {
         return new EredarTwinsShouldUsePvpTrinketTrigger(botAI);
+    }
+    static Trigger* muru_hunter_should_misdirect(PlayerbotAI* botAI)
+    {
+        return new MuruHunterShouldMisdirectTrigger(botAI);
+    }
+    static Trigger* muru_entropius_should_be_tanked(PlayerbotAI* botAI)
+    {
+        return new MuruEntropiusShouldBeTankedTrigger(botAI);
+    }
+    static Trigger* muru_tank_is_attacking_held_muru(PlayerbotAI* botAI)
+    {
+        return new MuruTankIsAttackingHeldMuruTrigger(botAI);
+    }
+    static Trigger* muru_tank_has_nothing_to_tank_while_muru_is_held(PlayerbotAI* botAI)
+    {
+        return new MuruTankHasNothingToTankWhileMuruIsHeldTrigger(botAI);
+    }
+    static Trigger* muru_ranged_should_stack_or_spread(PlayerbotAI* botAI)
+    {
+        return new MuruRangedShouldStackOrSpreadTrigger(botAI);
+    }
+    static Trigger* muru_should_hold_dps_on_entropius(PlayerbotAI* botAI)
+    {
+        return new MuruShouldHoldDpsOnEntropiusTrigger(botAI);
+    }
+    static Trigger* muru_should_assign_dps_priority(PlayerbotAI* botAI)
+    {
+        return new MuruShouldAssignDpsPriorityTrigger(botAI);
+    }
+    static Trigger* muru_void_sentinel_should_be_tanked(PlayerbotAI* botAI)
+    {
+        return new MuruVoidSentinelShouldBeTankedTrigger(botAI);
+    }
+    static Trigger* muru_entrance_should_be_guarded(PlayerbotAI* botAI)
+    {
+        return new MuruEntranceShouldBeGuardedTrigger(botAI);
+    }
+    static Trigger* muru_dark_fiends_spawned(PlayerbotAI* botAI)
+    {
+        return new MuruDarkFiendsSpawnedTrigger(botAI);
+    }
+    static Trigger* muru_darkness_is_active(PlayerbotAI* botAI)
+    {
+        return new MuruDarknessIsActiveTrigger(botAI);
+    }
+    static Trigger* muru_berserker_has_flurry(PlayerbotAI* botAI)
+    {
+        return new MuruBerserkerHasFlurryTrigger(botAI);
+    }
+    static Trigger* muru_berserker_can_be_disarmed(PlayerbotAI* botAI)
+    {
+        return new MuruBerserkerCanBeDisarmedTrigger(botAI);
+    }
+    static Trigger* muru_fury_mage_casting_fel_fireball(PlayerbotAI* botAI)
+    {
+        return new MuruFuryMageCastingFelFireballTrigger(botAI);
+    }
+    static Trigger* muru_fury_mage_has_spell_fury(PlayerbotAI* botAI)
+    {
+        return new MuruFuryMageHasSpellFuryTrigger(botAI);
+    }
+    static Trigger* muru_void_spawn_available_for_enslave(PlayerbotAI* botAI)
+    {
+        return new MuruVoidSpawnAvailableForEnslaveTrigger(botAI);
+    }
+    static Trigger* muru_warlock_has_enslaved_void_spawn(PlayerbotAI* botAI)
+    {
+        return new MuruWarlockHasEnslavedVoidSpawnTrigger(botAI);
+    }
+    static Trigger* muru_void_zone_is_near(PlayerbotAI* botAI)
+    {
+        return new MuruVoidZoneIsNearTrigger(botAI);
+    }
+    static Trigger* muru_dark_fiend_is_near(PlayerbotAI* botAI)
+    {
+        return new MuruDarkFiendIsNearTrigger(botAI);
+    }
+    static Trigger* muru_the_singularity_is_near(PlayerbotAI* botAI)
+    {
+        return new MuruTheSingularityIsNearTrigger(botAI);
+    }
+    static Trigger* muru_should_manage_pet_aggression(PlayerbotAI* botAI)
+    {
+        return new MuruShouldManagePetAggressionTrigger(botAI);
+    }
+    static Trigger* muru_pet_should_switch_target(PlayerbotAI* botAI)
+    {
+        return new MuruPetShouldSwitchTargetTrigger(botAI);
+    }
+    static Trigger* muru_tank_has_berserker_for_muru(PlayerbotAI* botAI)
+    {
+        return new MuruTankHasBerserkerForBossTrigger(botAI);
+    }
+    static Trigger* muru_void_sentinel_casting_void_blast(PlayerbotAI* botAI)
+    {
+        return new MuruVoidSentinelCastingVoidBlastTrigger(botAI);
+    }
+    static Trigger* kiljaeden_hands_of_the_deceiver_are_active(PlayerbotAI* botAI)
+    {
+        return new KiljaedenHandsOfTheDeceiverAreActiveTrigger(botAI);
+    }
+    static Trigger* kiljaeden_hands_should_be_tanked_separately(PlayerbotAI* botAI)
+    {
+        return new KiljaedenHandsShouldBeTankedSeparatelyTrigger(botAI);
+    }
+    static Trigger* kiljaeden_hunter_should_misdirect(PlayerbotAI* botAI)
+    {
+        return new KiljaedenHunterShouldMisdirectTrigger(botAI);
+    }
+    static Trigger* kiljaeden_should_hold_dps_at_start(PlayerbotAI* botAI)
+    {
+        return new KiljaedenShouldHoldDpsAtStartTrigger(botAI);
+    }
+    static Trigger* kiljaeden_dps_hold_is_active(PlayerbotAI* botAI)
+    {
+        return new KiljaedenDpsHoldIsActiveTrigger(botAI);
+    }
+    static Trigger* kiljaeden_should_be_tanked(PlayerbotAI* botAI)
+    {
+        return new KiljaedenShouldBeTankedTrigger(botAI);
+    }
+    static Trigger* kiljaeden_melee_should_split_into_two_groups(PlayerbotAI* botAI)
+    {
+        return new KiljaedenMeleeShouldSplitIntoTwoGroupsTrigger(botAI);
+    }
+    static Trigger* kiljaeden_ranged_should_keep_formation(PlayerbotAI* botAI)
+    {
+        return new KiljaedenRangedShouldKeepFormationTrigger(botAI);
+    }
+    static Trigger* kiljaeden_fire_bloom_on_immunity_class(PlayerbotAI* botAI)
+    {
+        return new KiljaedenFireBloomOnImmunityClassTrigger(botAI);
+    }
+    static Trigger* kiljaeden_casting_darkness_of_a_thousand_souls(PlayerbotAI* botAI)
+    {
+        return new KiljaedenCastingDarknessOfAThousandSoulsTrigger(botAI);
+    }
+    static Trigger* kiljaeden_dragon_orb_is_active(PlayerbotAI* botAI)
+    {
+        return new KiljaedenDragonOrbIsActiveTrigger(botAI);
+    }
+    static Trigger* kiljaeden_bot_controls_dragon(PlayerbotAI* botAI)
+    {
+        return new KiljaedenBotControlsDragonTrigger(botAI);
+    }
+    static Trigger* kiljaeden_stale_root_after_dragon(PlayerbotAI* botAI)
+    {
+        return new KiljaedenStaleRootAfterDragonTrigger(botAI);
+    }
+    static Trigger* kiljaeden_should_announce_dragon_orb_user(PlayerbotAI* botAI)
+    {
+        return new KiljaedenShouldAnnounceDragonOrbUserTrigger(botAI);
+    }
+    static Trigger* kiljaeden_hands_should_be_separated(PlayerbotAI* botAI)
+    {
+        return new KiljaedenHandsShouldBeSeparatedTrigger(botAI);
+    }
+    static Trigger* kiljaeden_ranged_has_priority_target(PlayerbotAI* botAI)
+    {
+        return new KiljaedenRangedHasPriorityTargetTrigger(botAI);
+    }
+    static Trigger* kiljaeden_immunity_to_cancel(PlayerbotAI* botAI)
+    {
+        return new KiljaedenImmunityToCancelTrigger(botAI);
     }
 };
 

@@ -5,6 +5,7 @@
  */
 
 #include "EncounterHelpers.h"
+#include "InstanceScript.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "Playerbots.h"
@@ -168,6 +169,70 @@ void RequestInterruptForEredarTwinsAlythessTargets(Creature* alythess)
         botAI->RequestSpellInterrupt();
 }
 
+// A new void zone is about to summon a fiend, so bots within the fiend's clearance stop casting.
+void RequestInterruptForBotsNearNewMuruVoidZone(Creature* voidZone)
+{
+    if (!voidZone || !voidZone->HasAura(Id(SwpSpells::SPELL_VOID_ZONE_VISUAL)))
+        return;
+
+    Map::PlayerList const& players = voidZone->GetMap()->GetPlayers();
+    for (Map::PlayerList::const_iterator it = players.begin(); it != players.end(); ++it)
+    {
+        Player* player = it->GetSource();
+        PlayerbotAI* botAI = GetCastingSunwellBotAI(player);
+        if (botAI && player->GetExactDist(voidZone) < DARK_FIEND_CLEARANCE)
+            botAI->RequestSpellInterrupt();
+    }
+}
+
+// In phase 2, where bots keep clear of Dark Fiends, a fiend's victim stops casting to move away.
+void RequestInterruptForMuruDarkFiendVictim(Creature* darkFiend)
+{
+    if (!darkFiend)
+        return;
+
+    Unit* victim = darkFiend->GetVictim();
+    Player* player = victim ? victim->ToPlayer() : nullptr;
+    PlayerbotAI* botAI = GetCastingSunwellBotAI(player);
+    if (!botAI || player->GetExactDist(darkFiend) >= DARK_FIEND_CLEARANCE)
+        return;
+
+    InstanceScript* instance = darkFiend->GetInstanceScript();
+    Creature* muru = instance ? instance->GetCreature(Id(SwpBosses::DATA_MURU)) : nullptr;
+    if (IsMuruPhaseActive(muru))
+        return;
+
+    botAI->RequestSpellInterrupt();
+}
+
+// Records a new Armageddon as a hazard. Pending casts are left to finish, as there's time to finish
+// a cast and still get out. Channels are interrupted by the actions.
+void RecordKiljaedenArmageddonTarget(Creature* armageddonTarget)
+{
+    uint32 const instanceId = armageddonTarget->GetInstanceId();
+    KiljaedenEncounterState const* state = FindKiljaedenState(instanceId);
+    if (state && state->trackedArmageddonTargets.contains(armageddonTarget->GetGUID()))
+        return;
+
+    bool hasSunwellBot = false;
+    Map::PlayerList const& players = armageddonTarget->GetMap()->GetPlayers();
+    for (Map::PlayerList::const_iterator it = players.begin(); it != players.end(); ++it)
+    {
+        PlayerbotAI* botAI = GET_PLAYERBOT_AI(it->GetSource());
+        if (botAI && botAI->HasStrategy("sunwell", BOT_STATE_COMBAT))
+        {
+            hasSunwellBot = true;
+            break;
+        }
+    }
+
+    if (!hasSunwellBot)
+        return;
+
+    KiljaedenState(instanceId).trackedArmageddonTargets.insert(armageddonTarget->GetGUID());
+    AddKiljaedenArmageddon(instanceId, armageddonTarget->GetPosition());
+}
+
 } // end anonymous namespace
 
 class FelmystSpellListenerScript : public AllSpellScript
@@ -220,6 +285,101 @@ public:
     }
 };
 
+class MuruSpellFurySpellListenerScript : public AllSpellScript
+{
+public:
+    MuruSpellFurySpellListenerScript() : AllSpellScript("MuruSpellFurySpellListenerScript") {}
+
+    void OnSpellCast(
+        Spell* /*spell*/, Unit* caster, SpellInfo const* spellInfo, bool /*skipCheck*/) override
+    {
+        if (!caster || spellInfo->Id != Id(SwpSpells::SPELL_SPELL_FURY))
+            return;
+
+        uint32 const spellsteal = Id(SwpSpells::SPELL_SPELLSTEAL);
+        Map::PlayerList const& players = caster->GetMap()->GetPlayers();
+        for (Map::PlayerList::const_iterator it = players.begin(); it != players.end(); ++it)
+        {
+            Player* player = it->GetSource();
+            PlayerbotAI* botAI = GetCastingSunwellBotAI(player);
+            if (!botAI || player->getClass() != CLASS_MAGE ||
+                !IsInSpellReach(player, caster, spellsteal))
+            {
+                continue;
+            }
+
+            if (player->HasAura(Id(SwpSpells::SPELL_SPELL_FURY)) ||
+                player->HasSpellCooldown(spellsteal) || !player->HasSpell(spellsteal))
+            {
+                continue;
+            }
+
+            botAI->RequestSpellInterrupt();
+        }
+    }
+};
+
+class KiljaedenDarknessSpellListenerScript : public AllSpellScript
+{
+public:
+    KiljaedenDarknessSpellListenerScript()
+        : AllSpellScript("KiljaedenDarknessSpellListenerScript") {}
+
+    void OnSpellCast(
+        Spell* /*spell*/, Unit* caster, SpellInfo const* spellInfo, bool /*skipCheck*/) override
+    {
+        if (!caster || spellInfo->Id != Id(SwpSpells::SPELL_DARKNESS_OF_A_THOUSAND_SOULS))
+            return;
+
+        Map::PlayerList const& players = caster->GetMap()->GetPlayers();
+        for (Map::PlayerList::const_iterator it = players.begin(); it != players.end(); ++it)
+        {
+            Player* player = it->GetSource();
+            PlayerbotAI* botAI = GetCastingSunwellBotAI(player);
+            if (botAI && !HasKiljaedenDragonAura(player))
+                botAI->RequestSpellInterrupt();
+        }
+    }
+};
+
+// XorWoW: a Shadow Spike that takes long enough to land is dodged by whoever stands under it.
+class KiljaedenShadowSpikeSpellListenerScript : public AllSpellScript
+{
+public:
+    KiljaedenShadowSpikeSpellListenerScript()
+        : AllSpellScript("KiljaedenShadowSpikeSpellListenerScript") {}
+
+    void OnSpellCast(
+        Spell* spell, Unit* caster, SpellInfo const* spellInfo, bool /*skipCheck*/) override
+    {
+        if (!caster || spellInfo->Id != Id(SwpSpells::SPELL_SHADOW_SPIKE_MISSILE))
+            return;
+
+        WorldLocation const* destination = spell->m_targets.GetDstPos();
+        if (!destination || !FindKiljaedenState(caster->GetInstanceId()))
+            return;
+
+        uint32 const flightMs = static_cast<uint32>(
+            caster->GetExactDist(destination) / SHADOW_SPIKE_SPEED * IN_MILLISECONDS);
+        if (flightMs < SHADOW_SPIKE_MIN_DODGE_TIME_MS)
+            return;
+
+        AddKiljaedenShadowSpike(caster->GetInstanceId(), *destination, flightMs);
+
+        Map::PlayerList const& players = caster->GetMap()->GetPlayers();
+        for (Map::PlayerList::const_iterator it = players.begin(); it != players.end(); ++it)
+        {
+            Player* player = it->GetSource();
+            PlayerbotAI* botAI = GetCastingSunwellBotAI(player);
+            if (botAI && !PlayerbotAI::IsTank(player) && !HasKiljaedenDragonAura(player) &&
+                player->GetExactDist2d(destination) < SHADOW_SPIKE_CLEARANCE)
+            {
+                botAI->RequestSpellInterrupt();
+            }
+        }
+    }
+};
+
 class SunwellCreatureUpdateScript : public AllCreatureScript
 {
 public:
@@ -243,6 +403,30 @@ public:
             if (IsBossInProgress(creature, SWP_MAP_ID, Id(SwpBosses::DATA_EREDAR_TWINS)))
                 RequestInterruptForEredarTwinsAlythessTargets(creature);
         }
+        else if (creature->GetEntry() == Id(SwpNpcs::NPC_DARKNESS))
+        {
+            if (IsBossInProgress(creature, SWP_MAP_ID, Id(SwpBosses::DATA_MURU)))
+                RequestInterruptForBotsNearNewMuruVoidZone(creature);
+        }
+        else if (creature->GetEntry() == Id(SwpNpcs::NPC_DARK_FIEND))
+        {
+            if (IsBossInProgress(creature, SWP_MAP_ID, Id(SwpBosses::DATA_MURU)))
+                RequestInterruptForMuruDarkFiendVictim(creature);
+        }
+        else if (creature->GetEntry() == Id(SwpNpcs::NPC_ARMAGEDDON_TARGET))
+        {
+            if (IsBossInProgress(creature, SWP_MAP_ID, Id(SwpBosses::DATA_KILJAEDEN)))
+                RecordKiljaedenArmageddonTarget(creature);
+        }
+    }
+
+    void OnCreatureRemoveWorld(Creature* creature) override
+    {
+        if (!creature || creature->GetEntry() != Id(SwpNpcs::NPC_ARMAGEDDON_TARGET))
+            return;
+
+        if (KiljaedenEncounterState* state = FindKiljaedenState(creature->GetInstanceId()))
+            state->trackedArmageddonTargets.erase(creature->GetGUID());
     }
 };
 
@@ -250,5 +434,8 @@ void AddSC_SunwellBotScripts()
 {
     new FelmystSpellListenerScript();
     new EredarTwinsConflagrationSpellListenerScript();
+    new MuruSpellFurySpellListenerScript();
+    new KiljaedenDarknessSpellListenerScript();
+    new KiljaedenShadowSpikeSpellListenerScript();
     new SunwellCreatureUpdateScript();
 }

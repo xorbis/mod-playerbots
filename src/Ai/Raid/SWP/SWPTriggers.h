@@ -503,4 +503,471 @@ protected:
     bool IsActiveInEncounter() override;
 };
 
+// M'uru
+
+class MuruHunterShouldMisdirectTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruHunterShouldMisdirectTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru hunter should misdirect", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruEntropiusShouldBeTankedTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruEntropiusShouldBeTankedTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru entropius should be tanked", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruTankIsAttackingHeldMuruTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruTankIsAttackingHeldMuruTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru tank is attacking held m'uru", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruTankHasNothingToTankWhileMuruIsHeldTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruTankHasNothingToTankWhileMuruIsHeldTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(botAI, "m'uru tank has nothing to tank while m'uru is held",
+            SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruRangedShouldStackOrSpreadTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruRangedShouldStackOrSpreadTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru ranged should stack or spread", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruShouldHoldDpsOnEntropiusTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruShouldHoldDpsOnEntropiusTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru should hold dps on entropius", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruShouldAssignDpsPriorityTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruShouldAssignDpsPriorityTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru should assign dps priority", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruVoidSentinelShouldBeTankedTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruVoidSentinelShouldBeTankedTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru void sentinel should be tanked", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruEntranceShouldBeGuardedTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruEntranceShouldBeGuardedTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru entrance should be guarded", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruDarkFiendsSpawnedTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruDarkFiendsSpawnedTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru dark fiends spawned", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruDarknessIsActiveTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruDarknessIsActiveTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru darkness is active", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruBerserkerHasFlurryTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruBerserkerHasFlurryTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru berserker has flurry", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruBerserkerCanBeDisarmedTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruBerserkerCanBeDisarmedTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru berserker can be disarmed", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruFuryMageCastingFelFireballTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruFuryMageCastingFelFireballTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru fury mage casting fel fireball", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruFuryMageHasSpellFuryTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruFuryMageHasSpellFuryTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru fury mage has spell fury", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruVoidSpawnAvailableForEnslaveTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruVoidSpawnAvailableForEnslaveTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru void spawn available for enslave", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruWarlockHasEnslavedVoidSpawnTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruWarlockHasEnslavedVoidSpawnTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru warlock has enslaved void spawn", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruVoidZoneIsNearTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruVoidZoneIsNearTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru void zone is near", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruDarkFiendIsNearTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruDarkFiendIsNearTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru dark fiend is near", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruTheSingularityIsNearTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruTheSingularityIsNearTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru the singularity is near", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruShouldManagePetAggressionTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruShouldManagePetAggressionTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru should manage pet aggression", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruPetShouldSwitchTargetTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruPetShouldSwitchTargetTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru pet should switch target", SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruTankHasBerserkerForBossTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruTankHasBerserkerForBossTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru tank has berserker for m'uru",
+            SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class MuruVoidSentinelCastingVoidBlastTrigger : public SunwellEncounterTrigger
+{
+public:
+    MuruVoidSentinelCastingVoidBlastTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "m'uru void sentinel casting void blast",
+            SwpHelpers::SwpBosses::DATA_MURU) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+// Kil'jaeden
+
+class KiljaedenHandsOfTheDeceiverAreActiveTrigger : public SunwellEncounterTrigger
+{
+public:
+    KiljaedenHandsOfTheDeceiverAreActiveTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "kil'jaeden hands of the deceiver are active",
+            SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class KiljaedenHandsShouldBeTankedSeparatelyTrigger : public SunwellEncounterTrigger
+{
+public:
+    KiljaedenHandsShouldBeTankedSeparatelyTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "kil'jaeden hands should be tanked separately",
+            SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class KiljaedenHunterShouldMisdirectTrigger : public SunwellEncounterTrigger
+{
+public:
+    KiljaedenHunterShouldMisdirectTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "kil'jaeden hunter should misdirect", SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class KiljaedenShouldHoldDpsAtStartTrigger : public SunwellEncounterTrigger
+{
+public:
+    KiljaedenShouldHoldDpsAtStartTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "kil'jaeden should hold dps at start", SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class KiljaedenDpsHoldIsActiveTrigger : public SunwellEncounterTrigger
+{
+public:
+    KiljaedenDpsHoldIsActiveTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "kil'jaeden dps hold is active", SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class KiljaedenShouldBeTankedTrigger : public SunwellEncounterTrigger
+{
+public:
+    KiljaedenShouldBeTankedTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "kil'jaeden should be tanked", SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class KiljaedenMeleeShouldSplitIntoTwoGroupsTrigger : public SunwellEncounterTrigger
+{
+public:
+    KiljaedenMeleeShouldSplitIntoTwoGroupsTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "kil'jaeden melee should split into two groups",
+            SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class KiljaedenRangedShouldKeepFormationTrigger : public SunwellEncounterTrigger
+{
+public:
+    KiljaedenRangedShouldKeepFormationTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "kil'jaeden ranged should keep formation",
+            SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class KiljaedenFireBloomOnImmunityClassTrigger : public SunwellEncounterTrigger
+{
+public:
+    KiljaedenFireBloomOnImmunityClassTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "kil'jaeden fire bloom on immunity class",
+            SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class KiljaedenCastingDarknessOfAThousandSoulsTrigger : public SunwellEncounterTrigger
+{
+public:
+    KiljaedenCastingDarknessOfAThousandSoulsTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "kil'jaeden casting darkness of a thousand souls",
+            SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class KiljaedenDragonOrbIsActiveTrigger : public SunwellEncounterTrigger
+{
+public:
+    KiljaedenDragonOrbIsActiveTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "kil'jaeden dragon orb is active", SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class KiljaedenBotControlsDragonTrigger : public SunwellEncounterTrigger
+{
+public:
+    KiljaedenBotControlsDragonTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "kil'jaeden bot controls dragon", SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class KiljaedenStaleRootAfterDragonTrigger : public SunwellEncounterTrigger
+{
+public:
+    KiljaedenStaleRootAfterDragonTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "kil'jaeden stale root after dragon", SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class KiljaedenShouldAnnounceDragonOrbUserTrigger : public SunwellEncounterTrigger
+{
+public:
+    KiljaedenShouldAnnounceDragonOrbUserTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "kil'jaeden should announce dragon orb user",
+            SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class KiljaedenHandsShouldBeSeparatedTrigger : public SunwellEncounterTrigger
+{
+public:
+    KiljaedenHandsShouldBeSeparatedTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "kil'jaeden hands should be separated",
+            SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class KiljaedenRangedHasPriorityTargetTrigger : public SunwellEncounterTrigger
+{
+public:
+    KiljaedenRangedHasPriorityTargetTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "kil'jaeden ranged has priority target",
+            SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
+class KiljaedenImmunityToCancelTrigger : public SunwellEncounterTrigger
+{
+public:
+    KiljaedenImmunityToCancelTrigger(PlayerbotAI* botAI)
+        : SunwellEncounterTrigger(
+            botAI, "kil'jaeden immunity to cancel",
+            SwpHelpers::SwpBosses::DATA_KILJAEDEN) {}
+
+protected:
+    bool IsActiveInEncounter() override;
+};
+
 #endif

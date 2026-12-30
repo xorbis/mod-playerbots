@@ -6,6 +6,7 @@
 
 #include "SWPShared.h"
 #include "Playerbots.h"
+#include "SpellMgr.h"
 #include "ThreatHelpers.h"
 #include <algorithm>
 #include <mutex>
@@ -35,6 +36,10 @@ Unit* GetSwpBoss(Player* bot, SwpBosses boss)
             return FindThreatTarget(bot, "felmyst");
         case SwpBosses::DATA_EREDAR_TWINS:
             return FindThreatTarget(bot, "grand warlock alythess");
+        case SwpBosses::DATA_MURU:
+            return FindThreatTarget(bot, "m'uru");
+        case SwpBosses::DATA_KILJAEDEN:
+            return FindThreatTarget(bot, "kil'jaeden");
     }
 
     return nullptr;
@@ -53,6 +58,17 @@ uint32 GetCancelableSelfImmunity(Player* bot)
     }
 
     return bot->HasAura(spellId) ? spellId : 0;
+}
+
+// The cooldown to set on a creature whose spell is cast for it.
+uint32 GetManualCastCooldown(uint32 spellId)
+{
+    SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(spellId);
+    if (!spellInfo)
+        return IN_MILLISECONDS;
+
+    uint32 const cooldownMs = std::max(spellInfo->GetRecoveryTime(), spellInfo->StartRecoveryTime);
+    return cooldownMs ? cooldownMs : IN_MILLISECONDS;
 }
 
 // A path step that keeps the unit a tank is meleeing in front of it, flagged backwards when it
@@ -119,7 +135,8 @@ bool SwpResetInstance(uint32 instanceId)
     if (it == swpStates.end())
         return false;
 
-    bool const wasSet = it->second.felmyst.has_value() || it->second.eredarTwins.has_value();
+    bool const wasSet = it->second.felmyst.has_value() || it->second.eredarTwins.has_value() ||
+        it->second.muru.has_value() || it->second.kiljaeden.has_value();
     it->second = SwpInstanceState{};
     return wasSet;
 }
